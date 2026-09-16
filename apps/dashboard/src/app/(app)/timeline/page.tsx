@@ -15,12 +15,11 @@ import {
 } from "@/components/TimelineFilters";
 import {
   getEstimatesForIssueKeys,
-  getPriorSecondsByIssueKey,
   getUser,
   getUserSessions,
 } from "@/lib/queries";
 import { computeSessionProgress, type SessionProgress } from "@/lib/progress";
-import { weekRange } from "@/lib/range";
+import { allTimeRange } from "@/lib/range";
 import { requireUser } from "@/lib/session";
 import { runStitch } from "@/lib/stitch-run";
 import type { TaskSessionRow } from "@/db/schema";
@@ -38,7 +37,7 @@ export default async function TimelinePage({
   const user = (await getUser(sessionUser.id))!;
   const tz = user.tz;
   const now = new Date();
-  const range = weekRange(now, tz);
+  const range = allTimeRange(now);
 
   // Rebuild THIS user's sessions on load so a fresh commit shows up on refresh
   // without waiting for the (daily, on Vercel Hobby) cron. Idempotent + scoped
@@ -66,20 +65,16 @@ export default async function TimelinePage({
   const aiSharePct =
     totalReported > 0 ? Math.round((aiReported / totalReported) * 100) : 0;
 
-  // Progress bars measure cumulative burn against each ticket's estimate, so we
-  // need the estimates plus any time logged on those tickets *before* this week
-  // (otherwise the week's first bar would understate the ticket — lib/progress).
+  // Progress bars measure cumulative burn against each ticket's estimate.
+  // All-time view already includes every session, so there is no "prior" baseline.
   const issueKeys = [
     ...new Set(sessions.map((s) => s.issueKey).filter((k): k is string => !!k)),
   ];
-  const [estimates, priorSeconds] = await Promise.all([
-    getEstimatesForIssueKeys(issueKeys),
-    getPriorSecondsByIssueKey(sessionUser.id, issueKeys, range.from),
-  ]);
+  const estimates = await getEstimatesForIssueKeys(issueKeys);
   const progressById = computeSessionProgress(
     sessions,
     estimates,
-    priorSeconds,
+    new Map(),
   );
 
   // Group by local calendar day (most recent first).
@@ -94,9 +89,8 @@ export default async function TimelinePage({
       <div className="page-head">
         <h1>My timeline</h1>
         <p>
-          This week ({formatDay(range.from, tz)} – today), {tz}. Bars show each
-          ticket&rsquo;s running total against its estimate — hover one for the
-          numbers.
+          All sessions, {tz}. Bars show each ticket&rsquo;s running total against
+          its estimate — hover one for the numbers.
         </p>
       </div>
 
@@ -109,8 +103,8 @@ export default async function TimelinePage({
       <div className="grid cols-3" style={{ marginBottom: "1.5rem" }}>
         <div className="card stat">
           <div className="label">
-            Reported this week
-            <InfoTip text="Your time this week inside your set working hours, added up across all sessions. Time outside work hours or on weekends isn't counted." />
+            Reported total
+            <InfoTip text="Your time across all sessions inside your set working hours. Time outside work hours or on weekends isn't counted." />
           </div>
           <div className="value">{toHours(totalReported)}h</div>
           <div className="sub">{sessions.length} sessions</div>
@@ -126,7 +120,7 @@ export default async function TimelinePage({
         <div className="card stat">
           <div className="label">
             Tasks touched
-            <InfoTip text="How many distinct tickets (or branches, when there's no ticket key) you worked on this week." />
+            <InfoTip text="How many distinct tickets (or branches, when there's no ticket key) you worked on." />
           </div>
           <div className="value">{tasks.size}</div>
           <div className="sub">distinct tickets / branches</div>
@@ -136,8 +130,8 @@ export default async function TimelinePage({
       {sessions.length === 0 ? (
         <div className="notice">
           {allSessions.length > 0
-            ? "Every session this week was filtered out. Clear the filters to see them."
-            : "No sessions this week yet. Commit on an instrumented machine (or run the demo seed) and the stitcher will populate your timeline."}
+            ? "Every session was filtered out. Clear the filters to see them."
+            : "No sessions yet. Commit on an instrumented machine (or run the demo seed) and the stitcher will populate your timeline."}
         </div>
       ) : null}
 

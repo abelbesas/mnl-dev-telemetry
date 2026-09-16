@@ -28,6 +28,11 @@ export function weekRange(now: Date, tz: string): Range {
   return { from: startOfWeek(now, tz), to: now };
 }
 
+/** Every session ever — used by My timeline when the week window is too narrow. */
+export function allTimeRange(now: Date): Range {
+  return { from: new Date(0), to: now };
+}
+
 /** N days back from the start of today — used for the team trend window. */
 export function lastNDays(now: Date, tz: string, days: number): Range {
   const from = new Date(startOfDay(now, tz).getTime() - (days - 1) * 86_400_000);
