@@ -1,21 +1,14 @@
-/**
- * Route-level fallback: streams instantly on navigation so the shell responds
- * while the page's queries run, instead of the old page freezing in place.
- */
+/** Route fallback: streams instantly so the shell responds while queries run. */
 export default function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading">
-      <div className="skeleton sk-title" />
-      <div className="skeleton sk-sub" />
-      <div className="grid cols-3" style={{ margin: "1.5rem 0" }}>
-        <div className="skeleton sk-card" />
-        <div className="skeleton sk-card" />
-        <div className="skeleton sk-card" />
+      <div className="page-header">
+        <div className="skeleton" style={{ height: 18, width: 140 }} />
       </div>
-      <div className="skeleton sk-row" />
-      <div className="skeleton sk-row" />
-      <div className="skeleton sk-row" />
-      <div className="skeleton sk-row" />
+      <div className="page-body stack">
+        <div className="skeleton" style={{ height: 76 }} />
+        <div className="skeleton" style={{ height: 320 }} />
+      </div>
     </div>
   );
 }

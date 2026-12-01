@@ -45,7 +45,7 @@ export function JiraConnectionCard({
 
   if (!configured || !encryptionReady) {
     return (
-      <div className="notice">
+      <div className="callout">
         <strong>Jira link unavailable.</strong>{" "}
         {!configured
           ? "Set JIRA_OAUTH_CLIENT_ID and JIRA_OAUTH_CLIENT_SECRET on the server."
@@ -57,7 +57,7 @@ export function JiraConnectionCard({
   if (!connection) {
     return (
       <div>
-        <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
+        <p className="panel-note">
           Link your own Jira so worklogs are authored as you. The token is stored
           encrypted on the server.
         </p>
@@ -73,62 +73,42 @@ export function JiraConnectionCard({
   return (
     <div>
       {broken ? (
-        <div className="notice" style={{ marginTop: 0 }}>
+        <div className="callout warn" style={{ marginBottom: 12 }}>
           <strong>Reconnect needed.</strong>{" "}
           {connection.statusReason ?? "The stored Jira authorization is no longer valid."}
         </div>
       ) : null}
 
-      <table>
-        <tbody>
-          <tr>
-            <th>Site</th>
-            <td>
-              {connection.siteUrl ? (
-                <a href={connection.siteUrl} target="_blank" rel="noreferrer">
-                  {connection.label}
-                </a>
-              ) : (
-                connection.label
-              )}
-            </td>
-          </tr>
-          <tr>
-            <th>Jira account</th>
-            <td className="mono">{connection.accountId ?? "—"}</td>
-          </tr>
-          <tr>
-            <th>Status</th>
-            <td>
-              <span
-                className="badge"
-                style={{ color: broken ? "var(--bad)" : "var(--good)" }}
-              >
-                {broken ? "reconnect" : "active"}
-              </span>
-            </td>
-          </tr>
-          <tr>
-            <th>Tempo</th>
-            <td>
-              <span
-                className="badge"
-                style={{
-                  color: connection.tempoEnabled ? "var(--good)" : "var(--muted)",
-                }}
-              >
-                {connection.tempoEnabled ? "token saved" : "no token"}
-              </span>
-            </td>
-          </tr>
-          <tr>
-            <th>Connected</th>
-            <td className="muted">{connection.connectedAt}</td>
-          </tr>
-        </tbody>
-      </table>
+      <dl className="kv">
+        <dt>Site</dt>
+        <dd>
+          {connection.siteUrl ? (
+            <a href={connection.siteUrl} target="_blank" rel="noreferrer">
+              {connection.label}
+            </a>
+          ) : (
+            connection.label
+          )}
+        </dd>
+        <dt>Jira account</dt>
+        <dd className="mono">{connection.accountId ?? "—"}</dd>
+        <dt>Status</dt>
+        <dd>
+          <span className={`badge ${broken ? "bad" : "good"}`}>
+            {broken ? "reconnect" : "active"}
+          </span>
+        </dd>
+        <dt>Tempo</dt>
+        <dd>
+          <span className={`badge ${connection.tempoEnabled ? "good" : ""}`}>
+            {connection.tempoEnabled ? "token saved" : "no token"}
+          </span>
+        </dd>
+        <dt>Connected</dt>
+        <dd className="muted">{connection.connectedAt}</dd>
+      </dl>
 
-      <div className="row" style={{ marginTop: "0.75rem" }}>
+      <div className="row" style={{ marginTop: 16 }}>
         <a className="btn secondary" href="/api/jira/connect">
           {broken ? "Reconnect Jira" : "Re-link"}
         </a>

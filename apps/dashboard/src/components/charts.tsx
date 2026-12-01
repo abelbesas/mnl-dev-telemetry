@@ -56,7 +56,7 @@ export function BarChart({
               width={barW}
               height={Math.max(0, bh)}
               rx={5}
-              fill={d.color ?? "var(--accent-strong)"}
+              fill={d.color ?? "var(--accent)"}
             />
             <text
               x={x + barW / 2}

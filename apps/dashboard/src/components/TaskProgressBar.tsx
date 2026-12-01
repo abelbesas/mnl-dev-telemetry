@@ -36,7 +36,7 @@ export function TaskProgressBar({
   } = progress;
 
   const over = overSeconds > 0;
-  const sessionColor = aiAssisted ? "var(--ai)" : "var(--accent-strong)";
+  const sessionColor = aiAssisted ? "var(--ai)" : "var(--accent)";
 
   const tipLines = [
     `${percent}% of estimate used`,
@@ -113,11 +113,11 @@ export function TaskProgressBar({
  */
 export function NoProgress({ issueKey }: { issueKey: string | null }) {
   if (!issueKey) {
-    return <span className="no-progress muted">no ticket</span>;
+    return <span className="no-progress">no ticket</span>;
   }
   return (
     <Link
-      className="no-progress set-estimate"
+      className="no-progress"
       href={`/tasks/${encodeURIComponent(issueKey)}`}
     >
       Set estimate

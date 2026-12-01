@@ -28,7 +28,7 @@ export function ApproveDayButton({
   return (
     <form action={formAction}>
       <input type="hidden" name="date" value={date} />
-      <button className="btn secondary" type="submit" disabled={pending}>
+      <button className="btn secondary sm" type="submit" disabled={pending}>
         {pending ? "Approving…" : `Approve all (${count})`}
       </button>
     </form>

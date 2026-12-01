@@ -2,6 +2,7 @@ import {
   ActivateForm,
   type ActivateState,
 } from "@/components/ActivateForm";
+import { PageHeader } from "@/components/PageHeader";
 import { approveDeviceForUser } from "@/lib/device-approve";
 import { requireUser } from "@/lib/session";
 
@@ -37,17 +38,22 @@ export default async function ActivatePage() {
   }
 
   return (
-    <div>
-      <div className="page-head">
-        <h1>Activate a device</h1>
-        <p>
-          Run <code className="mono">npx @mnl-dev-telemetry/setup</code> on your machine,
-          then enter the code it shows here to authorize its agent.
-        </p>
+    <>
+      <PageHeader
+        title="Activate device"
+        description="Authorize a machine's agent with the code its setup shows."
+      />
+      <div className="page-body">
+        <section className="panel" style={{ maxWidth: 460 }}>
+          <div className="panel-body">
+            <p className="panel-note">
+              Run <code>npx @mnl-dev-telemetry/setup</code> on your machine,
+              then enter the code it shows here.
+            </p>
+            <ActivateForm action={approve} />
+          </div>
+        </section>
       </div>
-      <div className="card" style={{ maxWidth: 460 }}>
-        <ActivateForm action={approve} />
-      </div>
-    </div>
+    </>
   );
 }

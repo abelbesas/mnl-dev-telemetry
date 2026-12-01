@@ -40,14 +40,7 @@ export function ActivateForm({
         {pending ? "Approving…" : "Approve device"}
       </button>
       {state.message ? (
-        <p
-          className="notice"
-          style={{
-            marginTop: "0.85rem",
-            borderColor: state.ok ? "var(--good)" : "var(--bad)",
-            color: state.ok ? "var(--good)" : "var(--bad)",
-          }}
-        >
+        <p className={`callout ${state.ok ? "good" : "bad"}`} style={{ marginBottom: 0 }}>
           {state.message}
         </p>
       ) : null}
