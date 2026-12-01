@@ -125,7 +125,7 @@ export default async function DraftsPage({
       ? { ok: true, message: outcome.message }
       : {
           ok: false,
-          message: `Approved, but not logged yet — ${outcome.message}`,
+          message: `Approved, but not logged yet. ${outcome.message}`,
         };
   }
 
@@ -154,7 +154,7 @@ export default async function DraftsPage({
       ? { ok: true, message: `Logged ${synced} worklog${synced === 1 ? "" : "s"} to Tempo` }
       : {
           ok: false,
-          message: `${synced} logged, ${failures.length} pending — ${failures[0]}`,
+          message: `${synced} logged, ${failures.length} pending. ${failures[0]}`,
         };
   }
 
@@ -265,8 +265,8 @@ export default async function DraftsPage({
       {drafts.length === 0 ? (
         <div className="notice">
           No drafts in the last {WINDOW_DAYS} days. Drafts are built from your
-          stitched sessions — commit on an instrumented machine (or run the demo
-          seed), then reload.
+          tracked sessions. Make a commit on a machine with MnlDevTelemetry set up
+          (or run the demo seed), then reload.
         </div>
       ) : null}
 

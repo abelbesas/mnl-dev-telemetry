@@ -61,7 +61,7 @@ export default async function TeamPage() {
         <h1>Team</h1>
         <p>
           Aggregates across {headcount.devs} devs · last 4 weeks · {DEFAULT_TZ}.
-          Aggregates only — no per-individual drill-down (spec §4.5).
+          Team totals only.
         </p>
       </div>
 
@@ -121,7 +121,7 @@ export default async function TeamPage() {
             <div className="legend">
               <span>
                 <span className="dot" style={{ background: "var(--accent)" }} />
-                actual ÷ estimate (lower = more compressed)
+                actual ÷ estimate (lower means faster than estimated)
               </span>
               <span>
                 <span className="dot" style={{ background: "var(--warn)" }} />
@@ -138,7 +138,7 @@ export default async function TeamPage() {
 
       <div className="grid cols-2">
         <div className="card">
-          <h3>AI-assisted vs not — compression</h3>
+          <h3>Compression: AI-assisted vs not</h3>
           <BarChart
             unit="×"
             data={[
@@ -157,7 +157,7 @@ export default async function TeamPage() {
             ]}
           />
           <p className="muted" style={{ fontSize: "0.8rem" }}>
-            Mean actual ÷ estimate per ticket. Lower means the cohort came in
+            Average actual ÷ estimate per ticket. Lower means the group came in
             under estimate.
           </p>
         </div>

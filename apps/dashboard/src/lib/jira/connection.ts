@@ -238,14 +238,14 @@ export async function getCredentials(
   now: Date = new Date(),
 ): Promise<ResolvedCredentials> {
   const row = await getConnectionRow(userId);
-  if (!row) throw new NoConnectionError("No Jira connection — link Jira in Settings.");
+  if (!row) throw new NoConnectionError("No Jira connection. Link Jira in Settings.");
   if (!row.cloudId || !row.accountId) {
-    throw new NoConnectionError("Jira connection is incomplete — reconnect.", true);
+    throw new NoConnectionError("Jira connection is incomplete. Reconnect it.", true);
   }
 
   const bundle = readBundle<AuthBundle>(row.auth);
   if (!bundle) {
-    throw new NoConnectionError("Stored Jira credentials are unreadable — reconnect.", true);
+    throw new NoConnectionError("Stored Jira credentials can't be read. Reconnect Jira.", true);
   }
 
   const tempo = readBundle<TempoBundle>(row.tempoAuth);
@@ -273,7 +273,7 @@ export async function getCredentials(
   if (!bundle.refreshToken) {
     await markBroken(row.id, "Access token expired and no refresh token is stored.");
     throw new NoConnectionError(
-      "Jira access expired and cannot be refreshed — reconnect.",
+      "Jira access expired and can't be renewed. Reconnect Jira.",
       true,
     );
   }

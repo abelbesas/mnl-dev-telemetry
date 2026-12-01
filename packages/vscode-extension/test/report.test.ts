@@ -66,7 +66,7 @@ describe("statusReportLines", () => {
       now: NOW,
       heartbeatRunning: true,
     }).join("\n");
-    expect(on).toContain("heartbeat:        on — every 5 min while editing");
+    expect(on).toContain("heartbeat:        on, every 5 min while editing");
     expect(on).toContain("stops after 5 min idle");
   });
 

@@ -117,8 +117,8 @@ export default async function SettingsPage({
     if (removed) await recordAudit(u.id, "jira.disconnect", null, {});
     revalidatePath("/settings");
     return removed
-      ? { ok: true, message: "Jira disconnected — stored tokens deleted" }
-      : { ok: false, message: "No Jira connection to disconnect" };
+      ? { ok: true, message: "Jira disconnected. Stored tokens deleted." }
+      : { ok: false, message: "No Jira connection to disconnect." };
   }
 
   async function saveTempo(
@@ -167,7 +167,7 @@ export default async function SettingsPage({
     <div>
       <div className="page-head">
         <h1>Settings</h1>
-        <p>Working hours drive the stitcher's clamp; tokens authorize your agents.</p>
+        <p>Working hours and agent tokens.</p>
       </div>
 
       {banner.jira_ok ? (
@@ -230,8 +230,7 @@ export default async function SettingsPage({
         <div className="card">
           <h3>Issue an agent token</h3>
           <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-            Write-only credentials for git hooks / MCP on a dev machine. Only the
-            hash is stored.
+            For git hooks and MCP on a dev machine. Only a hash is stored.
           </p>
           <GenerateTokenForm action={generateToken} />
         </div>

@@ -29,7 +29,7 @@ export function getEncryptionKey(): Buffer {
   const raw = process.env.ENCRYPTION_KEY;
   if (!raw) {
     throw new Error(
-      "ENCRYPTION_KEY is not set — required to store Jira/Tempo credentials. Generate one with: openssl rand -base64 32",
+      "ENCRYPTION_KEY is not set. It is needed to store Jira and Tempo credentials. Generate one with: openssl rand -base64 32",
     );
   }
   const key = /^[0-9a-fA-F]{64}$/.test(raw.trim())

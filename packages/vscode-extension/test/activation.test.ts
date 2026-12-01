@@ -322,7 +322,7 @@ describe("an installed machine, in a repo", () => {
 
     await fake.__commands.get("mnlDevTelemetry.status")?.();
     expect(fake.__output.join("\n")).toMatch(
-      /heartbeat: {8}on — every 5 min while editing, stops after 5 min idle/,
+      /heartbeat: {8}on, every 5 min while editing, stops after 5 min idle/,
     );
     // And the tooltip discloses it, so a dev can see what is being sent.
     expect(fake.__statusBar[0]?.tooltip?.value).toContain("Heartbeat: every 5 min");

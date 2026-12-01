@@ -132,8 +132,8 @@ export function TimelineView({
         <h1>My timeline</h1>
         <p>
           {allTime ? "All sessions" : `Last ${windowDays} days`}, {tz}. Bars
-          show each ticket&rsquo;s running total against its estimate — hover
-          one for the numbers.
+          show each ticket&rsquo;s running total against its estimate. Hover
+          a bar for details.
         </p>
       </div>
 
@@ -211,7 +211,7 @@ export function TimelineView({
           <div className="card stat">
             <div className="label">
               AI-assisted share
-              <InfoTip text="How much of your reported time came from sessions where an AI agent helped — detected from AI co-author trailers on commits (or agent events)." />
+              <InfoTip text="How much of your reported time came from sessions where an AI agent helped. Detected from AI co-author lines on commits or agent events." />
             </div>
             <div className="value">{stats.aiPct}%</div>
             <div className="sub">{toHours(stats.ai)}h with an AI agent</div>
@@ -232,7 +232,7 @@ export function TimelineView({
               ? "Every session was filtered out. Clear the filters to see them."
               : !allTime
                 ? `No sessions in the last ${windowDays} days. Switch to All time to see older work.`
-                : "No sessions yet. Commit on an instrumented machine (or run the demo seed) and the stitcher will populate your timeline."}
+                : "No sessions yet. Make a commit on a machine with MnlDevTelemetry set up (or run the demo seed) and your timeline will fill in."}
           </div>
         ) : null}
 

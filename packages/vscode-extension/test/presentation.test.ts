@@ -125,7 +125,7 @@ describe("statusPresentation — active", () => {
     const p = statusPresentation(input({ repo: null }));
     expect(p.text).toBe("$(pulse) MnlDevTelemetry ✓");
     expect(p.warning).toBe(false);
-    expect(p.tooltip).toContain("machine-global");
+    expect(p.tooltip).toContain("apply to the whole machine");
   });
 
   it("puts dashboard URL, token label and last send in the tooltip", () => {
@@ -171,7 +171,7 @@ describe("formatLastSend", () => {
       { at: "2026-07-29T09:58:00.000Z", hook: "pre-push", attempted: 3, ok: false },
       NOW,
     );
-    expect(line).toContain("failed — spooled for retry");
+    expect(line).toContain("failed, saved for retry");
     expect(line).toContain("(3)");
   });
 

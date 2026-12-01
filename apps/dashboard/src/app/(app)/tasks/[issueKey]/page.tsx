@@ -68,8 +68,7 @@ export default async function TaskDetailPage({
           </p>
         </div>
         <div className="notice">
-          You have no sessions on {issueKey}. Task detail shows your own time only
-          (spec §2.6).
+          You have no sessions on {issueKey}.
         </div>
       </div>
     );
@@ -117,7 +116,7 @@ export default async function TaskDetailPage({
         <div className="card stat">
           <div className="label">
             Estimate
-            <InfoTip text="The planned time for this ticket, pulled from the ticket's original estimate in Jira. Teams that estimate in story points leave it empty — you can set one by hand instead." />
+            <InfoTip text="The planned time for this ticket, pulled from the ticket's original estimate in Jira. Teams that estimate in story points leave it empty. You can set one by hand instead." />
           </div>
           <div className="value">
             {hasEstimate ? `${toHours(estimateSeconds!)}h` : "—"}
@@ -196,8 +195,8 @@ export default async function TaskDetailPage({
             {estimateSync.status === "no-estimate" ? (
               <>
                 {" "}
-                Story points live in a per-instance custom field we don&apos;t
-                read, so set hours here if you want a compression ratio.
+                Story points are stored in a custom field we can&apos;t read, so
+                enter hours here if you want a compression ratio.
               </>
             ) : null}
           </p>

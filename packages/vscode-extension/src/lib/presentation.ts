@@ -79,7 +79,7 @@ export function formatLastSend(
   const code = (s: string) => (opts.markdown === false ? s : `\`${s}\``);
   if (!last?.at) return "Last event sent: none yet";
   const when = formatRelativeTime(last.at, now) ?? last.at;
-  const outcome = last.ok === false ? "failed — spooled for retry" : "sent";
+  const outcome = last.ok === false ? "failed, saved for retry" : "sent";
   const count = typeof last.attempted === "number" ? ` (${last.attempted})` : "";
   const hook = last.hook ? ` from ${code(last.hook)}` : "";
   return `Last event ${outcome}${count}${hook}: ${when}`;
@@ -105,7 +105,7 @@ function activeFooter(input: PresentationInput): string[] {
     `Token: ${label ? `\`${label}\`` : "(unlabelled)"}`,
     formatLastSend(input.status?.lastSend ?? null, input.now),
     // Disclose the one thing the extension itself sends, and its scope.
-    `Heartbeat: every ${HEARTBEAT_INTERVAL_MINUTES} min while you're editing — repo + branch only`,
+    `Heartbeat: every ${HEARTBEAT_INTERVAL_MINUTES} min while you're editing. Repo and branch only`,
   ];
   const spooled = input.status?.spoolCount ?? 0;
   if (spooled > 0) {
@@ -149,7 +149,7 @@ export function statusPresentation(
       tooltip: md([
         "**MnlDevTelemetry setup is incomplete**",
         reason ?? "",
-        "Click to finish — re-running setup is idempotent.",
+        "Click to finish. Running setup again is safe.",
       ]),
       command: "mnlDevTelemetry.enable",
       warning: true,
@@ -164,7 +164,7 @@ export function statusPresentation(
     return {
       text: `$(pulse) ${issueKey}`,
       tooltip: md([
-        `**MnlDevTelemetry — ${issueKey}**`,
+        `**MnlDevTelemetry: ${issueKey}**`,
         ...repoLine(input.repo, issueKey),
         "Click to open this task in the dashboard.",
         ...activeFooter(input),
@@ -183,7 +183,7 @@ export function statusPresentation(
         "**MnlDevTelemetry is running, but this branch has no issue key**",
         ...repoLine(input.repo, null),
         BRANCH_NUDGE,
-        "Time is still recorded — it just groups by repo + branch instead of a ticket.",
+        "Time is still recorded. It's grouped by repo and branch instead of a ticket.",
         ...activeFooter(input),
       ]),
       command: "mnlDevTelemetry.openDashboard",
@@ -197,7 +197,7 @@ export function statusPresentation(
     text: "$(pulse) MnlDevTelemetry ✓",
     tooltip: md([
       "**MnlDevTelemetry is active on this machine**",
-      "No git repository open in this window — hooks are machine-global, so commits anywhere still report.",
+      "No git repository open in this window. Hooks apply to the whole machine, so commits anywhere still report.",
       ...activeFooter(input),
     ]),
     command: "mnlDevTelemetry.openDashboard",

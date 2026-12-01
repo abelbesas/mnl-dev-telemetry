@@ -89,7 +89,7 @@ export async function buildAdapter(userId: string): Promise<SyncAdapter> {
   const creds = await getCredentials(userId);
   if (!creds.tempoApiToken) {
     throw new NoConnectionError(
-      "No Tempo token saved. Add one in Settings — Tempo auth is separate from Jira.",
+      "No Tempo token saved. Add one in Settings. Tempo uses its own token, separate from Jira.",
     );
   }
 
@@ -193,7 +193,7 @@ export async function syncDraft(
       ...base,
       status: "synced",
       message: result.deduped
-        ? `Already in Tempo — matched the existing worklog on ${result.issueKey}.`
+        ? `Already in Tempo. Matched the existing worklog on ${result.issueKey}.`
         : result.issueKey === draft.issueKey
           ? `Logged ${formatHours(draft.seconds)} to ${result.issueKey}.`
           : `Logged ${formatHours(draft.seconds)} to mirror ticket ${result.issueKey}.`,

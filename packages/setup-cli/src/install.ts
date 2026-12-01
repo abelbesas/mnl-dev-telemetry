@@ -221,7 +221,7 @@ export async function runUninstall(opts: UninstallOptions = {}): Promise<void> {
       log("✓ Unset core.hooksPath");
     }
   } else if (current) {
-    log(`! core.hooksPath is ${current} (not MnlDevTelemetry) — leaving it untouched`);
+    log(`! core.hooksPath is ${current} (not MnlDevTelemetry). Leaving it untouched.`);
   }
 
   // 2. Remove local files.
