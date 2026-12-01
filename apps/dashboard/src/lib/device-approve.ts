@@ -39,7 +39,7 @@ export async function approveDeviceForUser(opts: {
       .update(deviceAuthorizations)
       .set({ status: "expired" })
       .where(eq(deviceAuthorizations.id, grant.id));
-    return { ok: false, status: 410, error: "This code has expired — re-run setup." };
+    return { ok: false, status: 410, error: "This code has expired. Run setup again." };
   }
 
   const token = generateAgentToken();

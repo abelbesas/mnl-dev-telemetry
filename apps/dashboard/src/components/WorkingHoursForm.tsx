@@ -55,7 +55,7 @@ export function WorkingHoursForm({
         {pending ? "Saving…" : "Save working hours"}
       </button>
       <p className="muted" style={{ fontSize: "0.8rem", marginTop: "0.6rem" }}>
-        Re-runs of the stitcher will clamp your sessions to this window (Mon–Fri).
+        Sessions are trimmed to this window, Monday to Friday.
       </p>
     </form>
   );

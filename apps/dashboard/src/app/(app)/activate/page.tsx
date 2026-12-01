@@ -30,7 +30,7 @@ export default async function ActivatePage() {
     if (result.ok) {
       return {
         ok: true,
-        message: `Approved. Token "${result.label}" issued — return to the CLI; it will finish automatically.`,
+        message: `Approved. Token "${result.label}" issued. Go back to the CLI. It will finish on its own.`,
       };
     }
     return { ok: false, message: result.error };

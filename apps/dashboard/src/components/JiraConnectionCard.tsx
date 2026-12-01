@@ -49,7 +49,7 @@ export function JiraConnectionCard({
         <strong>Jira link unavailable.</strong>{" "}
         {!configured
           ? "Set JIRA_OAUTH_CLIENT_ID and JIRA_OAUTH_CLIENT_SECRET on the server."
-          : "Set ENCRYPTION_KEY on the server — credentials are never stored unencrypted."}
+          : "Set ENCRYPTION_KEY on the server. Credentials are never stored unencrypted."}
       </div>
     );
   }
@@ -58,9 +58,8 @@ export function JiraConnectionCard({
     return (
       <div>
         <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-          Link your own Jira so worklogs are authored as you. You authorize in
-          the browser; the token is stored encrypted on the server and never
-          reaches your machine.
+          Link your own Jira so worklogs are authored as you. The token is stored
+          encrypted on the server.
         </p>
         <a className="btn" href="/api/jira/connect">
           Connect Jira

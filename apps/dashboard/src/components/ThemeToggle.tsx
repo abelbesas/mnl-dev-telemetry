@@ -47,7 +47,6 @@ export function ThemeToggle() {
       title={`Switch to ${next} mode`}
     >
       <span aria-hidden="true">{current === "dark" ? "☾" : "☀"}</span>
-      <span>{current === "dark" ? "Dark" : "Light"}</span>
     </button>
   );
 }

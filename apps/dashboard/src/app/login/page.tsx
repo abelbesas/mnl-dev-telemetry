@@ -84,7 +84,7 @@ export default async function LoginPage({
         {isDevLoginEnabled ? (
           <form action={devSignIn}>
             <label className="field">
-              <span>Dev login — email</span>
+              <span>Dev login email</span>
               <input
                 type="email"
                 name="email"
@@ -97,8 +97,7 @@ export default async function LoginPage({
               Dev sign-in
             </button>
             <p className="muted" style={{ fontSize: "0.78rem", marginTop: "0.6rem" }}>
-              Dev login is enabled for this environment. It only assumes an
-              existing user — no password, no new accounts.
+              Dev login signs in existing users only. No password.
             </p>
           </form>
         ) : null}

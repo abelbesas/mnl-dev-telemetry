@@ -53,7 +53,7 @@ export function statusReportLines(input: {
     `  setting URL:      ${normalizeDashboardUrl(input.dashboardUrl)}`,
     `  heartbeat:        ${
       input.heartbeatRunning
-        ? `on — every ${HEARTBEAT_INTERVAL_MINUTES} min while editing, stops after ${HEARTBEAT_IDLE_MINUTES} min idle`
+        ? `on, every ${HEARTBEAT_INTERVAL_MINUTES} min while editing, stops after ${HEARTBEAT_IDLE_MINUTES} min idle`
         : "off"
     }`,
     `  this window:      ${

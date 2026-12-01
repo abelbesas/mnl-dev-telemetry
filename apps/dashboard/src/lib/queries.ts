@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
+import { cache } from "react";
 import { generateAgentToken, hashAgentToken } from "@mnl-dev-telemetry/shared";
 import { getDb } from "@/db";
 import {
@@ -204,11 +205,18 @@ export async function recordAudit(
 
 // --- Settings: user + tokens ----------------------------------------------
 
-export async function getUser(userId: string): Promise<UserRow | null> {
-  const db = getDb();
-  const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  return row ?? null;
-}
+/** Memoised per request so the layout and page share one lookup. */
+export const getUser = cache(
+  async (userId: string): Promise<UserRow | null> => {
+    const db = getDb();
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return row ?? null;
+  },
+);
 
 export async function updateWorkingHours(
   userId: string,
@@ -219,7 +227,8 @@ export async function updateWorkingHours(
   const db = getDb();
   await db
     .update(users)
-    .set({ tz, workdayStart, workdayEnd })
+    // Working hours drive the stitcher's clamp, so existing sessions are stale.
+    .set({ tz, workdayStart, workdayEnd, sessionsDirtyAt: new Date() })
     .where(eq(users.id, userId));
 }
 

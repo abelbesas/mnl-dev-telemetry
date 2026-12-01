@@ -189,7 +189,7 @@ class MnlDevTelemetry implements vscode.Disposable {
     if (!result.ok) return;
 
     const choice = await vscode.window.showInformationMessage(
-      "MnlDevTelemetry is active. Commits, branch switches and pushes now report metadata only — never code.",
+      "MnlDevTelemetry is active. Commits, branch switches and pushes now report metadata only, never code.",
       "Open dashboard",
     );
     if (choice === "Open dashboard") await this.openDashboard();
@@ -252,7 +252,7 @@ class MnlDevTelemetry implements vscode.Disposable {
     const choice = await vscode.window.showInformationMessage(
       this.state === "partial"
         ? "MnlDevTelemetry setup is incomplete on this machine. Finish it to start reporting time against your tickets."
-        : "Enable MnlDevTelemetry to track task time automatically? You approve once in the browser; only metadata (repo, branch, ticket, diff counts) is ever sent — never code.",
+        : "Enable MnlDevTelemetry to track task time automatically? You approve once in the browser; only metadata (repo, branch, ticket, diff counts) is ever sent, never code.",
       "Enable MnlDevTelemetry",
       "Not now",
       "Don't ask again",

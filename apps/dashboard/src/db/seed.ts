@@ -54,7 +54,7 @@ async function main() {
   console.log(`  user:  ${user.email} (${user.id})`);
   console.log(`  token label: ${tokenRow?.label}`);
   console.log("");
-  console.log("Agent token (shown once — copy it now):");
+  console.log("Agent token (shown once, copy it now):");
   console.log(`  ${token}`);
 }
 

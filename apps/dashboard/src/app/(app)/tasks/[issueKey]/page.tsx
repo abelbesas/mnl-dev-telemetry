@@ -30,16 +30,15 @@ export default async function TaskDetailPage({
   const { issueKey: rawKey } = await params;
   const issueKey = decodeURIComponent(rawKey);
 
-  // Keep this user's sessions current on load (see timeline note).
-  try {
-    await runStitch({ userId: user.id });
-  } catch (err) {
-    console.error("task detail: on-load stitch failed", err);
-  }
-
-  // Pull the real estimate from Jira before reading (brief §6B). This never
-  // throws — a Jira outage becomes a line of text below, not a 500.
-  const estimateSync = await syncEstimateFromJira(user.id, issueKey);
+  // Keep this user's sessions current on load (see timeline note); skipped when
+  // nothing changed. The Jira estimate pull-down (brief §6B) is independent, so
+  // run both together — neither throws (a Jira outage becomes a line of text).
+  const [, estimateSync] = await Promise.all([
+    runStitch({ userId: user.id, ifStale: true }).catch((err) => {
+      console.error("task detail: on-load stitch failed", err);
+    }),
+    syncEstimateFromJira(user.id, issueKey),
+  ]);
 
   const detail = await getTaskDetail(user.id, issueKey);
 
@@ -69,8 +68,7 @@ export default async function TaskDetailPage({
           </p>
         </div>
         <div className="notice">
-          You have no sessions on {issueKey}. Task detail shows your own time only
-          (spec §2.6).
+          You have no sessions on {issueKey}.
         </div>
       </div>
     );
@@ -118,7 +116,7 @@ export default async function TaskDetailPage({
         <div className="card stat">
           <div className="label">
             Estimate
-            <InfoTip text="The planned time for this ticket, pulled from the ticket's original estimate in Jira. Teams that estimate in story points leave it empty — you can set one by hand instead." />
+            <InfoTip text="The planned time for this ticket, pulled from the ticket's original estimate in Jira. Teams that estimate in story points leave it empty. You can set one by hand instead." />
           </div>
           <div className="value">
             {hasEstimate ? `${toHours(estimateSeconds!)}h` : "—"}
@@ -197,8 +195,8 @@ export default async function TaskDetailPage({
             {estimateSync.status === "no-estimate" ? (
               <>
                 {" "}
-                Story points live in a per-instance custom field we don&apos;t
-                read, so set hours here if you want a compression ratio.
+                Story points are stored in a custom field we can&apos;t read, so
+                enter hours here if you want a compression ratio.
               </>
             ) : null}
           </p>

@@ -19,6 +19,7 @@ describe("parseTimelineFilters", () => {
     expect(parseTimelineFilters({})).toEqual({
       ticketedOnly: false,
       hideEmpty: false,
+      allTime: false,
     });
   });
 
@@ -26,7 +27,13 @@ describe("parseTimelineFilters", () => {
     expect(parseTimelineFilters({ ticketed: "1", nonzero: "1" })).toEqual({
       ticketedOnly: true,
       hideEmpty: true,
+      allTime: false,
     });
+  });
+
+  it("reads the all-time range", () => {
+    expect(parseTimelineFilters({ range: "all" }).allTime).toBe(true);
+    expect(parseTimelineFilters({ range: "30" }).allTime).toBe(false);
   });
 
   it("ignores values other than '1'", () => {
@@ -38,7 +45,7 @@ describe("filterSessions", () => {
   it("returns everything when no filter is active", () => {
     const out = filterSessions(SESSIONS, {
       ticketedOnly: false,
-      hideEmpty: false,
+      hideEmpty: false, allTime: false,
     });
     expect(out).toHaveLength(4);
   });
@@ -46,7 +53,7 @@ describe("filterSessions", () => {
   it("ticketedOnly drops sessions with no issue key", () => {
     const out = filterSessions(SESSIONS, {
       ticketedOnly: true,
-      hideEmpty: false,
+      hideEmpty: false, allTime: false,
     });
     expect(out.map((s) => s.issueKey)).toEqual(["MNLDT-5", "TK-1"]);
   });
@@ -54,7 +61,7 @@ describe("filterSessions", () => {
   it("hideEmpty drops zero-reported sessions, keeping un-ticketed real work", () => {
     const out = filterSessions(SESSIONS, {
       ticketedOnly: false,
-      hideEmpty: true,
+      hideEmpty: true, allTime: false,
     });
     expect(out).toHaveLength(2);
     expect(out.every((s) => s.reportedSeconds > 0)).toBe(true);
@@ -63,14 +70,14 @@ describe("filterSessions", () => {
   it("both filters together keep only ticketed sessions with real time", () => {
     const out = filterSessions(SESSIONS, {
       ticketedOnly: true,
-      hideEmpty: true,
+      hideEmpty: true, allTime: false,
     });
     expect(out).toEqual([{ issueKey: "MNLDT-5", reportedSeconds: 2460 }]);
   });
 
   it("counts hidden rows without double-counting overlaps", () => {
     // The no-key/0m session matches BOTH filters; it must be hidden once.
-    const state = { ticketedOnly: true, hideEmpty: true };
+    const state = { ticketedOnly: true, hideEmpty: true, allTime: false };
     const hidden = SESSIONS.length - filterSessions(SESSIONS, state).length;
     expect(hidden).toBe(3);
   });

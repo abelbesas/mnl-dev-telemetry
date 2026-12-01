@@ -44,7 +44,7 @@ export async function GET(req: Request): Promise<NextResponse> {
 
   // CSRF: the state must match the cookie this browser was issued.
   if (!expectedState || !safeEqual(state, expectedState)) {
-    return back("Jira authorization could not be verified — please try again.");
+    return back("Jira authorization could not be verified. Please try again.");
   }
 
   const config = getOAuthConfig();

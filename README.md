@@ -38,7 +38,8 @@ Requires Node ≥ 20, pnpm 10, Docker.
 
 ```bash
 pnpm install
-cp .env.example .env          # set AUTH_SECRET, DEV_LOGIN_ENABLED=true for local
+cp .env.example apps/dashboard/.env   # Next + db scripts read .env from apps/dashboard, not the repo root
+                              # set AUTH_SECRET, DEV_LOGIN_ENABLED=true for local
 pnpm db:up && pnpm db:migrate
 pnpm db:seed:demo             # 3 devs + 1 lead, ~2.5 weeks of events
 pnpm --filter @mnl-dev-telemetry/dashboard dev   # http://localhost:3000

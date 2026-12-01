@@ -9,6 +9,7 @@ import {
   RateLimiter,
   toEventRow,
 } from "@/lib/ingest";
+import { markSessionsDirty } from "@/lib/stitch-run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +69,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     .values(rows)
     .onConflictDoNothing({ target: events.eventUuid })
     .returning({ eventUuid: events.eventUuid });
+
+  // New events invalidate this user's stitched sessions (page loads re-stitch
+  // only when flagged). Retries that inserted nothing leave them current.
+  if (inserted.length > 0) await markSessionsDirty(tokenRow.userId);
 
   const insertedUuids = new Set(inserted.map((r) => r.eventUuid));
   const skippedUuids = [
