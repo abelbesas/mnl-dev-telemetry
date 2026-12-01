@@ -6,6 +6,7 @@ import {
 import { getDb } from "@/db";
 import { events } from "@/db/schema";
 import { authenticateAgentToken } from "@/lib/auth-token";
+import { markSessionsDirty } from "@/lib/stitch-run";
 import { parseBearerToken, RateLimiter, toEventRow } from "@/lib/ingest";
 
 export const runtime = "nodejs";
@@ -76,6 +77,8 @@ export async function POST(req: Request): Promise<NextResponse> {
     .values(toEventRow(tokenRow.userId, parsed.data))
     .onConflictDoNothing({ target: events.eventUuid })
     .returning({ eventUuid: events.eventUuid });
+
+  if (inserted.length > 0) await markSessionsDirty(tokenRow.userId);
 
   const responseBody: HeartbeatResponse = {
     inserted: inserted.length > 0 ? 1 : 0,

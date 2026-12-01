@@ -47,8 +47,10 @@ export default async function DraftsPage({
   // shows up without waiting for the (daily) cron. Both are idempotent and
   // scoped to one user; neither may blank the page if it fails.
   try {
-    await runStitch({ userId: sessionUser.id });
-    await runRollup({ userId: sessionUser.id });
+    // Rollup only depends on sessions, so it only needs to run when the stitch
+    // actually rebuilt them; the nightly cron covers everything else.
+    const stitched = await runStitch({ userId: sessionUser.id, ifStale: true });
+    if (stitched.users > 0) await runRollup({ userId: sessionUser.id });
   } catch (err) {
     console.error("drafts: on-load stitch/rollup failed", err);
   }

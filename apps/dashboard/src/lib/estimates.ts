@@ -91,6 +91,9 @@ export async function getEstimateRow(
   return row ?? null;
 }
 
+const JIRA_CHECK_TTL_MS = 5 * 60_000;
+const recentJiraChecks = new Map<string, number>();
+
 /** Outcome of a pull-down, shaped for the UI rather than for throwing. */
 export interface EstimateSyncResult {
   status: "updated" | "unchanged" | "no-estimate" | "unavailable";
@@ -108,11 +111,26 @@ export interface EstimateSyncResult {
 export async function syncEstimateFromJira(
   userId: string,
   issueKey: string,
+  opts: { force?: boolean } = {},
 ): Promise<EstimateSyncResult> {
   const existing = await getEstimateRow(issueKey).catch(() => null);
   const current: CurrentEstimate | null = existing
     ? { estimateSeconds: existing.estimateSeconds, source: existing.source }
     : null;
+
+  // Task detail calls this on every view and the Jira round trip dominates the
+  // page's latency, so don't re-ask for the same ticket within the TTL.
+  // In-memory (per server instance) — a best-effort throttle, not a cache of record.
+  const throttleKey = `${userId}:${issueKey}`;
+  const lastChecked = recentJiraChecks.get(throttleKey);
+  if (!opts.force && lastChecked && Date.now() - lastChecked < JIRA_CHECK_TTL_MS) {
+    return {
+      status: "unchanged",
+      message: "Checked against Jira moments ago.",
+      estimateSeconds: current?.estimateSeconds ?? null,
+      source: current?.source ?? null,
+    };
+  }
 
   const unavailable = (message: string): EstimateSyncResult => ({
     status: "unavailable",
@@ -128,6 +146,7 @@ export async function syncEstimateFromJira(
       oauthTransport(creds.accessToken, creds.cloudId, creds.siteUrl),
     );
     jiraSeconds = originalEstimateSeconds(await client.getIssue(issueKey));
+    recentJiraChecks.set(throttleKey, Date.now());
   } catch (err) {
     if (err instanceof NoConnectionError) {
       return unavailable(

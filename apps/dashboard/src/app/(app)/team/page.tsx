@@ -19,11 +19,11 @@ export const dynamic = "force-dynamic";
 export default async function TeamPage() {
   await requireLead();
 
-  // Rebuild everyone's sessions so the aggregates are current without depending
+  // Rebuild stale users' sessions so the aggregates are current without depending
   // on the daily cron (Vercel Hobby). Lead-only + infrequently viewed, so the
   // full rebuild is acceptable; never let a stitch error blank the page.
   try {
-    await runStitch();
+    await runStitch({ ifStale: true });
   } catch (err) {
     console.error("team: on-load stitch failed", err);
   }

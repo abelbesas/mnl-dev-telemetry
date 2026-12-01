@@ -78,6 +78,15 @@ export const users = pgTable("users", {
   tz: text("tz").notNull().default("Asia/Manila"),
   workdayStart: text("workday_start").notNull().default("09:00"),
   workdayEnd: text("workday_end").notNull().default("18:00"),
+  /**
+   * Stitch freshness. Ingest / working-hours edits bump `sessions_dirty_at`; a
+   * stitch stamps `stitched_at` with the instant it STARTED reading events. A
+   * user's sessions are stale iff `stitched_at` is null or older than
+   * `sessions_dirty_at`, so page loads can skip the rebuild when nothing changed
+   * (and an event that lands mid-stitch is never lost).
+   */
+  sessionsDirtyAt: timestamp("sessions_dirty_at", { withTimezone: true }),
+  stitchedAt: timestamp("stitched_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -125,28 +134,35 @@ export const events = pgTable(
   ],
 );
 
-export const taskSessions = pgTable("task_sessions", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  issueKey: text("issue_key"),
-  repo: text("repo"),
-  /** Raw session span bounds (spec §4.2: "keep raw span too"). */
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-  endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
-  /**
-   * Working-hours-clamped duration (spec §4.2.3: the *reported* seconds). Raw
-   * span is `ended_at - started_at`; this is the clamped subset that rolls up
-   * into worklog drafts in Phase 5.
-   */
-  reportedSeconds: integer("reported_seconds").notNull().default(0),
-  aiAssisted: boolean("ai_assisted").notNull().default(false),
-  aiTool: text("ai_tool"),
-  eventCount: integer("event_count").notNull().default(0),
-  /** Derived, rebuildable — bumped when the stitcher re-runs (spec §4.2). */
-  stitchVersion: integer("stitch_version").notNull().default(0),
-});
+export const taskSessions = pgTable(
+  "task_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    issueKey: text("issue_key"),
+    repo: text("repo"),
+    /** Raw session span bounds (spec §4.2: "keep raw span too"). */
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+    /**
+     * Working-hours-clamped duration (spec §4.2.3: the *reported* seconds). Raw
+     * span is `ended_at - started_at`; this is the clamped subset that rolls up
+     * into worklog drafts in Phase 5.
+     */
+    reportedSeconds: integer("reported_seconds").notNull().default(0),
+    aiAssisted: boolean("ai_assisted").notNull().default(false),
+    aiTool: text("ai_tool"),
+    eventCount: integer("event_count").notNull().default(0),
+    /** Derived, rebuildable — bumped when the stitcher re-runs (spec §4.2). */
+    stitchVersion: integer("stitch_version").notNull().default(0),
+  },
+  (t) => [
+    index("task_sessions_user_started_idx").on(t.userId, t.startedAt),
+    index("task_sessions_user_issue_idx").on(t.userId, t.issueKey),
+  ],
+);
 
 export const worklogDrafts = pgTable(
   "worklog_drafts",

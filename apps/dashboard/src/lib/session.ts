@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 
@@ -14,7 +15,8 @@ export interface SessionUser {
   name: string;
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** Memoised per request: the layout and the page both call this. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
   const u = session?.user;
   if (!u?.id) return null;
@@ -24,7 +26,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     email: u.email ?? "",
     name: u.name ?? u.email ?? "",
   };
-}
+});
 
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();

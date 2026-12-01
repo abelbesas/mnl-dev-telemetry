@@ -30,16 +30,15 @@ export default async function TaskDetailPage({
   const { issueKey: rawKey } = await params;
   const issueKey = decodeURIComponent(rawKey);
 
-  // Keep this user's sessions current on load (see timeline note).
-  try {
-    await runStitch({ userId: user.id });
-  } catch (err) {
-    console.error("task detail: on-load stitch failed", err);
-  }
-
-  // Pull the real estimate from Jira before reading (brief §6B). This never
-  // throws — a Jira outage becomes a line of text below, not a 500.
-  const estimateSync = await syncEstimateFromJira(user.id, issueKey);
+  // Keep this user's sessions current on load (see timeline note); skipped when
+  // nothing changed. The Jira estimate pull-down (brief §6B) is independent, so
+  // run both together — neither throws (a Jira outage becomes a line of text).
+  const [, estimateSync] = await Promise.all([
+    runStitch({ userId: user.id, ifStale: true }).catch((err) => {
+      console.error("task detail: on-load stitch failed", err);
+    }),
+    syncEstimateFromJira(user.id, issueKey),
+  ]);
 
   const detail = await getTaskDetail(user.id, issueKey);
 

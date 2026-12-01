@@ -7,6 +7,15 @@ import { requireUser } from "@/lib/session";
 
 export const runtime = "nodejs";
 
+function initials(name: string): string {
+  const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  const letters = (parts.length > 1
+    ? [parts[0]![0], parts[parts.length - 1]![0]]
+    : [(parts[0] ?? "?").slice(0, 2)]
+  ).join("");
+  return letters.toUpperCase();
+}
+
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
 
@@ -17,6 +26,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <aside className="sidebar">
         <div className="brand">
           <picture>
@@ -24,37 +36,50 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <img
               className="brand-mark"
               src="/logo.png"
-              width={28}
-              height={28}
+              width={32}
+              height={32}
               alt=""
             />
           </picture>
-          {/* MnlDev<span>Telemetry</span> */}
+          <span className="brand-name">
+            MnlDev<span>Telemetry</span>
+          </span>
         </div>
         <Nav role={user.role} />
         <div className="sidebar-foot">
-          <ThemeToggle />
-          <div className="user-row">
-            {/* `name` falls back to the email for auto-provisioned users, so
-                only show the email line when it adds something. */}
-            <span className="user-name" title={user.name}>
-              {user.name}
+          <div className="user-card">
+            <span className="avatar" aria-hidden="true">
+              {initials(user.name)}
             </span>
-            <span className="badge role">{user.role}</span>
-          </div>
-          {user.email && user.email !== user.name ? (
-            <div className="user-email" title={user.email}>
-              {user.email}
+            <div className="user-meta">
+              <div className="user-row">
+                <span className="user-name" title={user.name}>
+                  {user.name}
+                </span>
+                <span className="badge role">{user.role}</span>
+              </div>
+              {/* `name` falls back to the email for auto-provisioned users, so
+                  only show the email line when it adds something. */}
+              {user.email && user.email !== user.name ? (
+                <div className="user-email" title={user.email}>
+                  {user.email}
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          <form action={doSignOut}>
-            <button className="btn danger block" type="submit">
-              Sign out
-            </button>
-          </form>
+          </div>
+          <div className="foot-actions">
+            <ThemeToggle />
+            <form action={doSignOut}>
+              <button className="btn ghost" type="submit">
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
-      <main className="content">{children}</main>
+      <main className="content" id="main">
+        <div className="content-inner">{children}</div>
+      </main>
       <Toaster />
     </div>
   );
