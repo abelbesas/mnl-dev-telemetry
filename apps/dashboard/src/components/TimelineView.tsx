@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { InfoTip } from "@/components/InfoTip";
+import { PageHeader } from "@/components/PageHeader";
 import { NoProgress, TaskProgressBar } from "@/components/TaskProgressBar";
 import {
   filterSessions,
@@ -125,181 +126,180 @@ export function TimelineView({
   }
 
   const anyActive = filters.ticketedOnly || filters.hideEmpty;
+  const rangeLabel = allTime ? "All time" : `Last ${windowDays} days`;
 
   return (
-    <div>
-      <div className="page-head">
-        <h1>My timeline</h1>
-        <p>
-          {allTime ? "All sessions" : `Last ${windowDays} days`}, {tz}. Bars
-          show each ticket&rsquo;s running total against its estimate. Hover
-          a bar for details.
-        </p>
-      </div>
-
-      <div className="filter-bar">
-        <div className="segmented" role="group" aria-label="Date range">
+    <>
+      <PageHeader title="Timeline" description={`${rangeLabel} · ${tz}`} />
+      <div className="page-body stack">
+        <div className="toolbar">
+          <div className="segmented" role="group" aria-label="Date range">
+            <button
+              type="button"
+              className={allTime ? "" : "on"}
+              aria-pressed={!allTime}
+              onClick={() => setRange(false)}
+            >
+              {windowDays} days
+            </button>
+            <button
+              type="button"
+              className={allTime ? "on" : ""}
+              aria-pressed={allTime}
+              onClick={() => setRange(true)}
+            >
+              All time
+            </button>
+          </div>
           <button
             type="button"
-            className={allTime ? "" : "on"}
-            aria-pressed={!allTime}
-            onClick={() => setRange(false)}
+            className={`chip ${filters.ticketedOnly ? "on" : ""}`}
+            aria-pressed={filters.ticketedOnly}
+            onClick={() => toggle("ticketedOnly")}
+            title="Hide sessions whose branch had no ticket key (main, fix-stuff, …)"
           >
-            {windowDays} days
+            Ticketed only
           </button>
           <button
             type="button"
-            className={allTime ? "on" : ""}
-            aria-pressed={allTime}
-            onClick={() => setRange(true)}
+            className={`chip ${filters.hideEmpty ? "on" : ""}`}
+            aria-pressed={filters.hideEmpty}
+            onClick={() => toggle("hideEmpty")}
+            title="Hide sessions with 0m of reported time"
           >
-            All time
+            Hide 0m
           </button>
-        </div>
-
-        <span className="filter-label">Filter</span>
-        <button
-          type="button"
-          className={`chip ${filters.ticketedOnly ? "on" : ""}`}
-          aria-pressed={filters.ticketedOnly}
-          onClick={() => toggle("ticketedOnly")}
-          title="Hide sessions whose branch had no ticket key (main, fix-stuff, …)"
-        >
-          {filters.ticketedOnly ? "✓ " : ""}Ticketed only
-        </button>
-        <button
-          type="button"
-          className={`chip ${filters.hideEmpty ? "on" : ""}`}
-          aria-pressed={filters.hideEmpty}
-          onClick={() => toggle("hideEmpty")}
-          title="Hide sessions with 0m of reported time"
-        >
-          {filters.hideEmpty ? "✓ " : ""}Hide 0m
-        </button>
-
-        {anyActive ? (
-          <>
-            <span className="filter-note" aria-live="polite">
-              {hiddenCount} {hiddenCount === 1 ? "session" : "sessions"} hidden
-            </span>
+          {anyActive ? (
             <button type="button" className="chip subtle" onClick={clear}>
               Clear
             </button>
-          </>
-        ) : (
-          <span className="filter-note">
-            {noKeyCount > 0
-              ? `${noKeyCount} without a ticket key`
-              : "all sessions have a ticket key"}
+          ) : null}
+          <span className="toolbar-note grow" aria-live="polite">
+            {anyActive
+              ? `${hiddenCount} ${hiddenCount === 1 ? "session" : "sessions"} hidden`
+              : noKeyCount > 0
+                ? `${noKeyCount} without a ticket key`
+                : ""}
           </span>
-        )}
-      </div>
-
-      <div
-        className={`timeline-body ${pending ? "is-pending" : ""}`}
-        aria-busy={pending}
-      >
-        <div className="grid cols-3" style={{ marginBottom: "1.5rem" }}>
-          <div className="card stat">
-            <div className="label">
-              Reported total
-              <InfoTip text="Your time across all sessions inside your set working hours. Time outside work hours or on weekends isn't counted." />
-            </div>
-            <div className="value">{toHours(stats.total)}h</div>
-            <div className="sub">{visible.length} sessions</div>
-          </div>
-          <div className="card stat">
-            <div className="label">
-              AI-assisted share
-              <InfoTip text="How much of your reported time came from sessions where an AI agent helped. Detected from AI co-author lines on commits or agent events." />
-            </div>
-            <div className="value">{stats.aiPct}%</div>
-            <div className="sub">{toHours(stats.ai)}h with an AI agent</div>
-          </div>
-          <div className="card stat">
-            <div className="label">
-              Tasks touched
-              <InfoTip text="How many distinct tickets (or branches, when there's no ticket key) you worked on." />
-            </div>
-            <div className="value">{stats.tasks}</div>
-            <div className="sub">distinct tickets / branches</div>
-          </div>
         </div>
 
-        {visible.length === 0 ? (
-          <div className="notice empty">
-            {sessions.length > 0
-              ? "Every session was filtered out. Clear the filters to see them."
-              : !allTime
-                ? `No sessions in the last ${windowDays} days. Switch to All time to see older work.`
-                : "No sessions yet. Make a commit on a machine with MnlDevTelemetry set up (or run the demo seed) and your timeline will fill in."}
-          </div>
-        ) : null}
-
-        {groups.map(([key, daySessions]) => {
-          const dayTotal = daySessions.reduce(
-            (a, s) => a + s.reportedSeconds,
-            0,
-          );
-          return (
-            <div className="day-group" key={key}>
-              <div className="day-label">
-                {formatDay(daySessions[0]!.started, tz)} ·{" "}
-                {formatDuration(dayTotal)}
+        <div
+          className={`stack ${pending ? "is-pending" : ""}`}
+          aria-busy={pending}
+        >
+          <div className="metrics">
+            <div className="metric">
+              <div className="metric-label">
+                Reported total
+                <InfoTip text="Your time across all sessions inside your set working hours. Time outside work hours or on weekends isn't counted." />
               </div>
-              {daySessions.map((s) => {
-                const rawSeconds = Math.round(
-                  (s.ended.getTime() - s.started.getTime()) / 1000,
-                );
-                const label = s.issueKey ?? s.repo ?? "untitled";
-                return (
-                  <div className="session-row" key={s.id}>
-                    <div className="key">
-                      {s.issueKey ? (
-                        <Link
-                          href={`/tasks/${encodeURIComponent(s.issueKey)}`}
-                        >
-                          {label}
-                        </Link>
-                      ) : (
-                        label
-                      )}
-                    </div>
-                    <div className="time">
-                      {formatClock(s.started, tz)}–{formatClock(s.ended, tz)}
-                    </div>
-                    {s.aiAssisted ? (
-                      <span className="badge ai">✦ {s.aiTool ?? "AI"}</span>
-                    ) : null}
-                    {s.progress ? (
-                      <TaskProgressBar
-                        progress={s.progress}
-                        aiAssisted={s.aiAssisted}
-                      />
-                    ) : (
-                      <NoProgress issueKey={s.issueKey} />
-                    )}
-                    <div
-                      className="time"
-                      style={{ minWidth: 130, textAlign: "right" }}
-                    >
-                      <strong style={{ color: "var(--text)" }}>
-                        {formatDuration(s.reportedSeconds)}
-                      </strong>
-                      {rawSeconds !== s.reportedSeconds ? (
-                        <span className="muted">
-                          {" "}
-                          · {formatDuration(rawSeconds)} raw
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="metric-value">{toHours(stats.total)}h</div>
+              <div className="metric-sub">{visible.length} sessions</div>
             </div>
-          );
-        })}
+            <div className="metric">
+              <div className="metric-label">
+                AI-assisted share
+                <InfoTip text="How much of your reported time came from sessions where an AI agent helped. Detected from AI co-author lines on commits or agent events." />
+              </div>
+              <div className="metric-value">{stats.aiPct}%</div>
+              <div className="metric-sub">{toHours(stats.ai)}h with an AI agent</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">
+                Tasks touched
+                <InfoTip text="How many distinct tickets (or branches, when there's no ticket key) you worked on." />
+              </div>
+              <div className="metric-value">{stats.tasks}</div>
+              <div className="metric-sub">distinct tickets / branches</div>
+            </div>
+          </div>
+
+          <div className="grid-table cols-timeline">
+            <div className="gt-head" role="presentation">
+              <span>Ticket</span>
+              <span>Time</span>
+              <span>Progress vs estimate</span>
+              <span className="gt-end">Reported</span>
+            </div>
+
+            {visible.length === 0 ? (
+              <div className="gt-empty">
+                <strong>
+                  {sessions.length > 0 ? "Everything is filtered out" : "No sessions yet"}
+                </strong>
+                {sessions.length > 0
+                  ? "Clear the filters to see them."
+                  : !allTime
+                    ? `Nothing in the last ${windowDays} days. Switch to All time to see older work.`
+                    : "Make a commit on a machine with MnlDevTelemetry set up (or run the demo seed) and your timeline will fill in."}
+              </div>
+            ) : null}
+
+            {groups.map(([key, daySessions]) => {
+              const dayTotal = daySessions.reduce(
+                (a, s) => a + s.reportedSeconds,
+                0,
+              );
+              return (
+                <section key={key} aria-label={formatDay(daySessions[0]!.started, tz)}>
+                  <div className="gt-group">
+                    <span>{formatDay(daySessions[0]!.started, tz)}</span>
+                    <span className="muted num">
+                      {daySessions.length}{" "}
+                      {daySessions.length === 1 ? "session" : "sessions"} ·{" "}
+                      <strong>{formatDuration(dayTotal)}</strong>
+                    </span>
+                  </div>
+                  {daySessions.map((s) => {
+                    const rawSeconds = Math.round(
+                      (s.ended.getTime() - s.started.getTime()) / 1000,
+                    );
+                    const label = s.issueKey ?? s.repo ?? "untitled";
+                    return (
+                      <div className="gt-row" key={s.id}>
+                        <div className="gt-cell cell-key">
+                          {s.issueKey ? (
+                            <Link href={`/tasks/${encodeURIComponent(s.issueKey)}`}>
+                              {label}
+                            </Link>
+                          ) : (
+                            <span className="muted">{label}</span>
+                          )}
+                          {s.aiAssisted ? (
+                            <span className="badge ai">✦ {s.aiTool ?? "AI"}</span>
+                          ) : null}
+                        </div>
+                        <div className="gt-cell cell-time">
+                          {formatClock(s.started, tz)}–{formatClock(s.ended, tz)}
+                        </div>
+                        <div className="gt-cell">
+                          {s.progress ? (
+                            <TaskProgressBar
+                              progress={s.progress}
+                              aiAssisted={s.aiAssisted}
+                            />
+                          ) : (
+                            <NoProgress issueKey={s.issueKey} />
+                          )}
+                        </div>
+                        <div className="gt-cell gt-end cell-dur">
+                          <strong>{formatDuration(s.reportedSeconds)}</strong>
+                          {rawSeconds !== s.reportedSeconds ? (
+                            <span className="muted">
+                              {" "}
+                              · {formatDuration(rawSeconds)} raw
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

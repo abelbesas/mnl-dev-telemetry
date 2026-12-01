@@ -54,7 +54,7 @@ export function WorkingHoursForm({
       <button className="btn" type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save working hours"}
       </button>
-      <p className="muted" style={{ fontSize: "0.8rem", marginTop: "0.6rem" }}>
+      <p className="toolbar-note" style={{ marginTop: 10 }}>
         Sessions are trimmed to this window, Monday to Friday.
       </p>
     </form>

@@ -1,6 +1,7 @@
 import { DEFAULT_TZ } from "@mnl-dev-telemetry/shared";
 import { BarChart, LineChart } from "@/components/charts";
 import { InfoTip } from "@/components/InfoTip";
+import { PageHeader } from "@/components/PageHeader";
 import {
   cohortComparison,
   compressionByWeek,
@@ -56,125 +57,133 @@ export default async function TeamPage() {
     totalTickets > 0 ? Math.round((aiTickets / totalTickets) * 100) : 0;
 
   return (
-    <div>
-      <div className="page-head">
-        <h1>Team</h1>
-        <p>
-          Aggregates across {headcount.devs} devs · last 4 weeks · {DEFAULT_TZ}.
-          Team totals only.
-        </p>
-      </div>
-
-      <div className="grid cols-4" style={{ marginBottom: "1.5rem" }}>
-        <div className="card stat">
-          <div className="label">
-            Reported time
-            <InfoTip text="Total working-hours time across the whole team in this window (last 4 weeks)." />
-          </div>
-          <div className="value">{totalHours}h</div>
-          <div className="sub">{sessions.length} sessions</div>
-        </div>
-        <div className="card stat">
-          <div className="label">
-            Tickets worked
-            <InfoTip text="Number of distinct tickets that had any recorded activity in this window." />
-          </div>
-          <div className="value">{totalTickets}</div>
-          <div className="sub">with recorded activity</div>
-        </div>
-        <div className="card stat">
-          <div className="label">
-            AI-assisted tickets
-            <InfoTip text="Share of worked tickets where at least one session used an AI agent." />
-          </div>
-          <div className="value">{aiTicketPct}%</div>
-          <div className="sub">
-            {aiTickets} of {totalTickets}
-          </div>
-        </div>
-        <div className="card stat">
-          <div className="label">
-            Team
-            <InfoTip text="People set up in MnlDevTelemetry (developers plus leads)." />
-          </div>
-          <div className="value">
-            {headcount.devs + headcount.leads}
-          </div>
-          <div className="sub">
-            {headcount.devs} devs · {headcount.leads} leads
-          </div>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: "1.5rem" }}>
-        <h3>Estimate-compression ratio over time</h3>
-        {weekly.length > 0 ? (
-          <>
-            <LineChart
-              points={weekly.map((w) => ({
-                label: formatShortDay(w.weekStart),
-                value: w.ratio,
-              }))}
-              refLine={1}
-              format={(v) => `${v.toFixed(2)}×`}
-            />
-            <div className="legend">
-              <span>
-                <span className="dot" style={{ background: "var(--accent)" }} />
-                actual ÷ estimate (lower means faster than estimated)
-              </span>
-              <span>
-                <span className="dot" style={{ background: "var(--warn)" }} />
-                1.0× = on estimate
-              </span>
+    <>
+      <PageHeader
+        title="Team"
+        description={`${headcount.devs} devs · last 4 weeks · ${DEFAULT_TZ} · team totals only`}
+      />
+      <div className="page-body stack">
+        <div className="metrics" style={{ "--cols": 4 } as React.CSSProperties}>
+          <div className="metric">
+            <div className="metric-label">
+              Reported time
+              <InfoTip text="Total working-hours time across the whole team in this window (last 4 weeks)." />
             </div>
-          </>
-        ) : (
-          <p className="muted">
-            No completed tickets with estimates in this window yet.
-          </p>
-        )}
-      </div>
+            <div className="metric-value">{totalHours}h</div>
+            <div className="metric-sub">{sessions.length} sessions</div>
+          </div>
+          <div className="metric">
+            <div className="metric-label">
+              Tickets worked
+              <InfoTip text="Number of distinct tickets that had any recorded activity in this window." />
+            </div>
+            <div className="metric-value">{totalTickets}</div>
+            <div className="metric-sub">with recorded activity</div>
+          </div>
+          <div className="metric">
+            <div className="metric-label">
+              AI-assisted tickets
+              <InfoTip text="Share of worked tickets where at least one session used an AI agent." />
+            </div>
+            <div className="metric-value">{aiTicketPct}%</div>
+            <div className="metric-sub">
+              {aiTickets} of {totalTickets}
+            </div>
+          </div>
+          <div className="metric">
+            <div className="metric-label">
+              Team
+              <InfoTip text="People set up in MnlDevTelemetry (developers plus leads)." />
+            </div>
+            <div className="metric-value">{headcount.devs + headcount.leads}</div>
+            <div className="metric-sub">
+              {headcount.devs} devs · {headcount.leads} leads
+            </div>
+          </div>
+        </div>
 
-      <div className="grid cols-2">
-        <div className="card">
-          <h3>Compression: AI-assisted vs not</h3>
-          <BarChart
-            unit="×"
-            data={[
-              {
-                label: "AI-assisted",
-                value: cohort.ai.avgRatio,
-                color: "var(--ai)",
-                sub: `${cohort.ai.tickets} tickets · ${cohort.ai.avgActualHours}h avg`,
-              },
-              {
-                label: "No AI",
-                value: cohort.nonAi.avgRatio,
-                color: "var(--accent-strong)",
-                sub: `${cohort.nonAi.tickets} tickets · ${cohort.nonAi.avgActualHours}h avg`,
-              },
-            ]}
-          />
-          <p className="muted" style={{ fontSize: "0.8rem" }}>
-            Average actual ÷ estimate per ticket. Lower means the group came in
-            under estimate.
-          </p>
-        </div>
-        <div className="card">
-          <h3>Throughput per week</h3>
-          <BarChart
-            data={throughput.map((w) => ({
-              label: formatShortDay(w.weekStart),
-              value: w.tickets,
-              sub: `${w.hours}h`,
-            }))}
-          />
-          <p className="muted" style={{ fontSize: "0.8rem" }}>
-            Distinct tickets touched each week (hours below).
-          </p>
+        <section className="panel">
+          <div className="panel-head">
+            <h2 className="panel-title">Estimate-compression ratio over time</h2>
+          </div>
+          <div className="panel-body">
+            {weekly.length > 0 ? (
+              <>
+                <LineChart
+                  points={weekly.map((w) => ({
+                    label: formatShortDay(w.weekStart),
+                    value: w.ratio,
+                  }))}
+                  refLine={1}
+                  format={(v) => `${v.toFixed(2)}×`}
+                />
+                <div className="legend">
+                  <span>
+                    <span className="dot" style={{ background: "var(--accent)" }} />
+                    actual ÷ estimate (lower means faster than estimated)
+                  </span>
+                  <span>
+                    <span className="dot" style={{ background: "var(--warn)" }} />
+                    1.0× = on estimate
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                No completed tickets with estimates in this window yet.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <div className="cols-2">
+          <section className="panel">
+            <div className="panel-head">
+              <h2 className="panel-title">Compression: AI-assisted vs not</h2>
+            </div>
+            <div className="panel-body">
+              <BarChart
+                unit="×"
+                data={[
+                  {
+                    label: "AI-assisted",
+                    value: cohort.ai.avgRatio,
+                    color: "var(--ai)",
+                    sub: `${cohort.ai.tickets} tickets · ${cohort.ai.avgActualHours}h avg`,
+                  },
+                  {
+                    label: "No AI",
+                    value: cohort.nonAi.avgRatio,
+                    color: "var(--accent)",
+                    sub: `${cohort.nonAi.tickets} tickets · ${cohort.nonAi.avgActualHours}h avg`,
+                  },
+                ]}
+              />
+              <p className="muted" style={{ margin: "8px 0 0" }}>
+                Average actual ÷ estimate per ticket. Lower means the group came
+                in under estimate.
+              </p>
+            </div>
+          </section>
+          <section className="panel">
+            <div className="panel-head">
+              <h2 className="panel-title">Throughput per week</h2>
+            </div>
+            <div className="panel-body">
+              <BarChart
+                data={throughput.map((w) => ({
+                  label: formatShortDay(w.weekStart),
+                  value: w.tickets,
+                  sub: `${w.hours}h`,
+                }))}
+              />
+              <p className="muted" style={{ margin: "8px 0 0" }}>
+                Distinct tickets touched each week (hours below).
+              </p>
+            </div>
+          </section>
         </div>
       </div>
-    </div>
+    </>
   );
 }

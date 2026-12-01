@@ -7,6 +7,7 @@ import {
   JiraConnectionCard,
   type JiraActionState,
 } from "@/components/JiraConnectionCard";
+import { PageHeader } from "@/components/PageHeader";
 import { RevokeTokenButton } from "@/components/RevokeTokenButton";
 import { TempoTokenForm } from "@/components/TempoTokenForm";
 import {
@@ -163,120 +164,115 @@ export default async function SettingsPage({
     return { ok: true, message: "Tempo token removed" };
   }
 
+  const panel = (title: string, body: React.ReactNode) => (
+    <section className="panel">
+      <div className="panel-head">
+        <h2 className="panel-title">{title}</h2>
+      </div>
+      <div className="panel-body">{body}</div>
+    </section>
+  );
+
   return (
-    <div>
-      <div className="page-head">
-        <h1>Settings</h1>
-        <p>Working hours and agent tokens.</p>
-      </div>
+    <>
+      <PageHeader title="Settings" description="Integrations, working hours and agent tokens." />
+      <div className="page-body stack">
+        {banner.jira_ok ? <div className="callout good">{banner.jira_ok}</div> : null}
+        {banner.jira_error ? <div className="callout bad">{banner.jira_error}</div> : null}
 
-      {banner.jira_ok ? (
-        <div className="notice" style={{ borderColor: "var(--good)" }}>
-          {banner.jira_ok}
-        </div>
-      ) : null}
-      {banner.jira_error ? (
-        <div className="notice" style={{ borderColor: "var(--bad)" }}>
-          {banner.jira_error}
-        </div>
-      ) : null}
-
-      <div className="grid cols-2" style={{ marginBottom: "1.5rem" }}>
-        <div className="card">
-          <h3>Jira connection</h3>
-          <JiraConnectionCard
-            connection={
-              connection
-                ? {
-                    siteUrl: connection.siteUrl,
-                    label: connection.label,
-                    accountId: connection.accountId,
-                    status: connection.status,
-                    statusReason: connection.statusReason,
-                    tempoEnabled: connection.tempoEnabled,
-                    connectedAt: formatDay(connection.connectedAt, user.tz),
-                  }
-                : null
-            }
-            configured={oauthConfigured}
-            encryptionReady={encryptionReady}
-            disconnectAction={disconnectJira}
-          />
-        </div>
-
-        <div className="card">
-          <h3>Tempo</h3>
-          <TempoTokenForm
-            saveAction={saveTempo}
-            clearAction={removeTempo}
-            hasToken={connection?.tempoEnabled ?? false}
-            disabled={!connection}
-          />
-        </div>
-      </div>
-
-      <div className="grid cols-2" style={{ marginBottom: "1.5rem" }}>
-        <div className="card">
-          <h3>Working hours</h3>
-          <WorkingHoursForm
-            action={saveSettings}
-            timezones={TIMEZONES}
-            tz={user.tz}
-            workdayStart={user.workdayStart}
-            workdayEnd={user.workdayEnd}
-          />
+        <div className="cols-2">
+          {panel(
+            "Jira connection",
+            <JiraConnectionCard
+              connection={
+                connection
+                  ? {
+                      siteUrl: connection.siteUrl,
+                      label: connection.label,
+                      accountId: connection.accountId,
+                      status: connection.status,
+                      statusReason: connection.statusReason,
+                      tempoEnabled: connection.tempoEnabled,
+                      connectedAt: formatDay(connection.connectedAt, user.tz),
+                    }
+                  : null
+              }
+              configured={oauthConfigured}
+              encryptionReady={encryptionReady}
+              disconnectAction={disconnectJira}
+            />,
+          )}
+          {panel(
+            "Tempo",
+            <TempoTokenForm
+              saveAction={saveTempo}
+              clearAction={removeTempo}
+              hasToken={connection?.tempoEnabled ?? false}
+              disabled={!connection}
+            />,
+          )}
         </div>
 
-        <div className="card">
-          <h3>Issue an agent token</h3>
-          <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-            For git hooks and MCP on a dev machine. Only a hash is stored.
-          </p>
-          <GenerateTokenForm action={generateToken} />
+        <div className="cols-2">
+          {panel(
+            "Working hours",
+            <WorkingHoursForm
+              action={saveSettings}
+              timezones={TIMEZONES}
+              tz={user.tz}
+              workdayStart={user.workdayStart}
+              workdayEnd={user.workdayEnd}
+            />,
+          )}
+          {panel(
+            "Issue an agent token",
+            <>
+              <p className="panel-note">
+                For git hooks and MCP on a dev machine. Only a hash is stored.
+              </p>
+              <GenerateTokenForm action={generateToken} />
+            </>,
+          )}
         </div>
-      </div>
 
-      <div className="card">
-        <h3>Agent tokens</h3>
-        {tokens.length === 0 ? (
-          <p className="muted">No tokens yet.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Label</th>
-                <th>Created</th>
-                <th>Last seen</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+        <div className="grid-table cols-tokens">
+          <div className="gt-group">
+            <span>Agent tokens</span>
+          </div>
+          {tokens.length === 0 ? (
+            <div className="gt-empty">No tokens yet.</div>
+          ) : (
+            <>
+              <div className="gt-head" role="presentation">
+                <span>Label</span>
+                <span>Created</span>
+                <span>Last seen</span>
+                <span>Status</span>
+                <span />
+              </div>
               {tokens.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.label}</td>
-                  <td>{formatDay(t.createdAt)}</td>
-                  <td>{t.lastSeenAt ? formatDay(t.lastSeenAt) : "never"}</td>
-                  <td>
-                    {t.revokedAt ? (
-                      <span className="badge">revoked</span>
-                    ) : (
-                      <span className="badge" style={{ color: "var(--good)" }}>
-                        active
-                      </span>
-                    )}
-                  </td>
-                  <td className="num">
+                <div className="gt-row" key={t.id}>
+                  <div className="gt-cell cell-key">{t.label}</div>
+                  <div className="gt-cell muted">{formatDay(t.createdAt)}</div>
+                  <div className="gt-cell muted">
+                    {t.lastSeenAt ? formatDay(t.lastSeenAt) : "never"}
+                  </div>
+                  <div className="gt-cell">
+                    <span className={`badge ${t.revokedAt ? "" : "good"}`}>
+                      {t.revokedAt ? "revoked" : "active"}
+                    </span>
+                  </div>
+                  <div className="gt-cell gt-end">
                     {t.revokedAt ? null : (
                       <RevokeTokenButton action={revoke} tokenId={t.id} />
                     )}
-                  </td>
-                </tr>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

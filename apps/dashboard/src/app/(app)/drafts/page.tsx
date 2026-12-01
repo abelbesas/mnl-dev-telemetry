@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ApproveDayButton } from "@/components/ApproveDayButton";
 import { DraftRow, type DraftActionState } from "@/components/DraftRow";
 import { InfoTip } from "@/components/InfoTip";
+import { PageHeader } from "@/components/PageHeader";
 import {
   approveDay,
   approveDraft,
@@ -196,117 +197,131 @@ export default async function DraftsPage({
     byDate.set(draft.date, list);
   }
 
+  const colHead = (
+    <div className="gt-head" role="presentation">
+      <span>Ticket</span>
+      <span>Hours</span>
+      <span>Description</span>
+      <span />
+    </div>
+  );
+
   return (
-    <div>
-      <div className="page-head">
-        <h1>Drafts</h1>
-        <p>
-          Your time, rolled up per ticket per day. Nothing reaches Tempo until you
-          approve it.
+    <>
+      <PageHeader
+        title="Drafts"
+        description="Nothing reaches Tempo until you approve it."
+        actions={
+          <div className="segmented" role="group" aria-label="Show">
+            <Link className={showAll ? "" : "on"} href="/drafts">
+              Open
+            </Link>
+            <Link className={showAll ? "on" : ""} href="/drafts?show=all">
+              Everything
+            </Link>
+          </div>
+        }
+      />
+      <div className="page-body stack">
+        {!connection ? (
+          <div className="callout warn">
+            <strong>Jira isn&apos;t linked.</strong> You can review and edit
+            drafts now, but approving can&apos;t log anything yet.{" "}
+            <Link href="/settings">Connect Jira in Settings →</Link>
+          </div>
+        ) : !canSync ? (
+          <div className="callout warn">
+            <strong>No Tempo token.</strong> Jira is linked, but Tempo is a
+            separate vendor and needs its own token.{" "}
+            <Link href="/settings">Add it in Settings →</Link>
+          </div>
+        ) : null}
+
+        <div className="metrics">
+          <div className="metric">
+            <div className="metric-label">
+              Awaiting approval
+              <InfoTip text="Drafts you haven't approved or dismissed yet. Approving one logs it to Tempo as you." />
+            </div>
+            <div className="metric-value">{toHours(pendingSeconds)}h</div>
+            <div className="metric-sub">
+              {pending.length} draft{pending.length === 1 ? "" : "s"}
+            </div>
+          </div>
+          <div className="metric">
+            <div className="metric-label">Logged to Tempo</div>
+            <div className="metric-value">{syncedCount}</div>
+            <div className="metric-sub">last {WINDOW_DAYS} days</div>
+          </div>
+          <div className="metric">
+            <div className="metric-label">
+              Needs attention
+              <InfoTip text="Drafts you approved that Tempo hasn't accepted yet. They retry automatically overnight; the error is shown on the row." />
+            </div>
+            <div
+              className="metric-value"
+              style={{ color: failedCount ? "var(--bad)" : undefined }}
+            >
+              {failedCount}
+            </div>
+            <div className="metric-sub">failed syncs</div>
+          </div>
+        </div>
+
+        <div className="grid-table cols-drafts">
+          {colHead}
+          {drafts.length === 0 ? (
+            <div className="gt-empty">
+              <strong>No drafts in the last {WINDOW_DAYS} days</strong>
+              Drafts are built from your tracked sessions. Make a commit on a
+              machine with MnlDevTelemetry set up (or run the demo seed), then
+              reload.
+            </div>
+          ) : null}
+
+          {[...byDate.entries()].map(([date, dayDrafts]) => {
+            const openCount = dayDrafts.filter((d) => d.status === "draft").length;
+            const dayTotal = dayDrafts
+              .filter((d) => d.status !== "dismissed")
+              .reduce((a, d) => a + d.seconds, 0);
+            return (
+              <section key={date} aria-label={date}>
+                <div className="gt-group">
+                  <span>
+                    {date}
+                    {date === today ? " · today" : ""}{" "}
+                    <span className="muted num">· {formatDuration(dayTotal)}</span>
+                  </span>
+                  <ApproveDayButton action={approveAll} date={date} count={openCount} />
+                </div>
+                {dayDrafts.map((draft) => (
+                  <DraftRow
+                    key={draft.id}
+                    draft={{
+                      id: draft.id,
+                      issueKey: draft.issueKey,
+                      date: draft.date,
+                      hours: Math.round((draft.seconds / 3600) * 100) / 100,
+                      description: draft.description ?? "",
+                      status: draft.status,
+                      syncError: draft.syncError,
+                      tempoWorklogId: draft.tempoWorklogId,
+                      syncedIssueKey: draft.syncedIssueKey,
+                    }}
+                    saveAction={save}
+                    approveAction={approve}
+                    dismissAction={dismiss}
+                    restoreAction={restore}
+                  />
+                ))}
+              </section>
+            );
+          })}
+        </div>
+        <p className="toolbar-note">
+          Last {WINDOW_DAYS} days · {user.tz}
         </p>
       </div>
-
-      {!connection ? (
-        <div className="notice">
-          <strong>Jira isn&apos;t linked.</strong> You can review and edit drafts
-          now, but approving can&apos;t log anything yet.{" "}
-          <Link href="/settings">Connect Jira in Settings →</Link>
-        </div>
-      ) : !canSync ? (
-        <div className="notice">
-          <strong>No Tempo token.</strong> Jira is linked, but Tempo is a separate
-          vendor and needs its own token.{" "}
-          <Link href="/settings">Add it in Settings →</Link>
-        </div>
-      ) : null}
-
-      <div className="grid cols-3" style={{ marginBottom: "1.5rem" }}>
-        <div className="card stat">
-          <div className="label">
-            Awaiting approval
-            <InfoTip text="Drafts you haven't approved or dismissed yet. Approving one logs it to Tempo as you." />
-          </div>
-          <div className="value">{toHours(pendingSeconds)}h</div>
-          <div className="sub">
-            {pending.length} draft{pending.length === 1 ? "" : "s"}
-          </div>
-        </div>
-        <div className="card stat">
-          <div className="label">Logged to Tempo</div>
-          <div className="value">{syncedCount}</div>
-          <div className="sub">last {WINDOW_DAYS} days</div>
-        </div>
-        <div className="card stat">
-          <div className="label">
-            Needs attention
-            <InfoTip text="Drafts you approved that Tempo hasn't accepted yet. They retry automatically overnight; the error is shown on the row." />
-          </div>
-          <div className="value" style={{ color: failedCount ? "var(--bad)" : undefined }}>
-            {failedCount}
-          </div>
-          <div className="sub">failed syncs</div>
-        </div>
-      </div>
-
-      <div className="filter-bar">
-        <span className="filter-label">Show</span>
-        <Link className={`chip ${showAll ? "" : "on"}`} href="/drafts">
-          Open
-        </Link>
-        <Link className={`chip ${showAll ? "on" : ""}`} href="/drafts?show=all">
-          Everything
-        </Link>
-        <span className="spacer" />
-        <span className="filter-note">
-          Last {WINDOW_DAYS} days · {user.tz}
-        </span>
-      </div>
-
-      {drafts.length === 0 ? (
-        <div className="notice">
-          No drafts in the last {WINDOW_DAYS} days. Drafts are built from your
-          tracked sessions. Make a commit on a machine with MnlDevTelemetry set up
-          (or run the demo seed), then reload.
-        </div>
-      ) : null}
-
-      {[...byDate.entries()].map(([date, dayDrafts]) => {
-        const openCount = dayDrafts.filter((d) => d.status === "draft").length;
-        const dayTotal = dayDrafts
-          .filter((d) => d.status !== "dismissed")
-          .reduce((a, d) => a + d.seconds, 0);
-        return (
-          <div className="day-group" key={date}>
-            <div className="day-label draft-day-label">
-              <span>
-                {date}
-                {date === today ? " · today" : ""} · {formatDuration(dayTotal)}
-              </span>
-              <ApproveDayButton action={approveAll} date={date} count={openCount} />
-            </div>
-            {dayDrafts.map((draft) => (
-              <DraftRow
-                key={draft.id}
-                draft={{
-                  id: draft.id,
-                  issueKey: draft.issueKey,
-                  date: draft.date,
-                  hours: Math.round((draft.seconds / 3600) * 100) / 100,
-                  description: draft.description ?? "",
-                  status: draft.status,
-                  syncError: draft.syncError,
-                  tempoWorklogId: draft.tempoWorklogId,
-                  syncedIssueKey: draft.syncedIssueKey,
-                }}
-                saveAction={save}
-                approveAction={approve}
-                dismissAction={dismiss}
-                restoreAction={restore}
-              />
-            ))}
-          </div>
-        );
-      })}
-    </div>
+    </>
   );
 }

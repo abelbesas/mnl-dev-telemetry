@@ -42,33 +42,25 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="login-wrap">
-      <div className="card login-card">
-        <div className="brand">
-          <picture>
-            <source srcSet="/logo.webp" type="image/webp" />
-            <img
-              className="brand-mark"
-              src="/logo.png"
-              width={36}
-              height={36}
-              alt=""
-            />
-          </picture>
-          {/* MnlDev<span>Telemetry</span> */}
-        </div>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Sign in to see your timeline and time drafts.
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <picture>
+          <source srcSet="/logo.webp" type="image/webp" />
+          <img src="/logo.png" width={36} height={36} alt="" />
+        </picture>
+        <h1>Sign in to MnlDevTelemetry</h1>
+        <p className="muted" style={{ margin: "0 0 16px" }}>
+          See your timeline and time drafts.
         </p>
 
         {error ? (
-          <p className="notice" style={{ borderColor: "var(--bad)" }}>
+          <p className="callout bad" style={{ marginBottom: 14 }}>
             Sign-in failed. Please try again.
           </p>
         ) : null}
 
         {isGoogleEnabled ? (
-          <form action={googleSignIn} style={{ marginBottom: "1rem" }}>
+          <form action={googleSignIn}>
             <button className="btn block" type="submit">
               Continue with Google
             </button>
@@ -76,35 +68,27 @@ export default async function LoginPage({
         ) : null}
 
         {isGoogleEnabled && isDevLoginEnabled ? (
-          <div className="muted" style={{ textAlign: "center", margin: "0.5rem 0" }}>
-            or
-          </div>
+          <div className="auth-divider">or</div>
         ) : null}
 
         {isDevLoginEnabled ? (
           <form action={devSignIn}>
             <label className="field">
               <span>Dev login email</span>
-              <input
-                type="email"
-                name="email"
-                placeholder="you@company.com"
-                required
-                style={{ width: "100%" }}
-              />
+              <input type="email" name="email" placeholder="you@company.com" required />
             </label>
             <button className="btn secondary block" type="submit">
               Dev sign-in
             </button>
-            <p className="muted" style={{ fontSize: "0.78rem", marginTop: "0.6rem" }}>
+            <p className="toolbar-note" style={{ marginTop: 10 }}>
               Dev login signs in existing users only. No password.
             </p>
           </form>
         ) : null}
 
         {!isGoogleEnabled && !isDevLoginEnabled ? (
-          <p className="notice">
-            No sign-in method is configured. Set <code>AUTH_GOOGLE_ID</code> /
+          <p className="callout">
+            No sign-in method is configured. Set <code>AUTH_GOOGLE_ID</code> /{" "}
             <code>AUTH_GOOGLE_SECRET</code>, or <code>DEV_LOGIN_ENABLED=true</code>{" "}
             for local development.
           </p>

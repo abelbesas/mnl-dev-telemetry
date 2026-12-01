@@ -68,16 +68,17 @@ export function DraftRow({
 
   const editable = draft.status === "draft";
   const busy = saving || approving || dismissing || restoring;
+  const formId = `draft-${draft.id}`;
 
   return (
-    <div className="session-row draft-row">
-      <div className="key">
+    <div className="gt-row">
+      <div className="gt-cell cell-key">
         <a href={`/tasks/${encodeURIComponent(draft.issueKey)}`}>{draft.issueKey}</a>
         <StatusBadge draft={draft} />
       </div>
 
       {editable ? (
-        <form action={save} className="draft-edit">
+        <form action={save} id={formId} className="draft-edit">
           <input type="hidden" name="draftId" value={draft.id} />
           <input
             type="number"
@@ -94,33 +95,39 @@ export function DraftRow({
             name="description"
             defaultValue={draft.description}
             aria-label={`Description for ${draft.issueKey}`}
+            placeholder="Description"
             className="draft-desc"
             maxLength={500}
           />
-          <button className="btn secondary" type="submit" disabled={busy}>
-            {saving ? "Saving…" : "Save"}
-          </button>
         </form>
       ) : (
-        <div className="draft-edit draft-frozen">
-          <span className="draft-hours-static">{draft.hours}h</span>
-          <span className="muted draft-desc-static">{draft.description || "—"}</span>
-        </div>
+        <>
+          <span className="num">{draft.hours}h</span>
+          <span className="muted draft-static">{draft.description || "—"}</span>
+        </>
       )}
 
       <div className="draft-actions">
         {editable ? (
           <>
-            <form action={approve}>
-              <input type="hidden" name="draftId" value={draft.id} />
-              <button className="btn" type="submit" disabled={busy}>
-                {approving ? "Approving…" : "Approve"}
-              </button>
-            </form>
+            <button
+              className="btn secondary sm"
+              type="submit"
+              form={formId}
+              disabled={busy}
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
             <form action={dismiss}>
               <input type="hidden" name="draftId" value={draft.id} />
-              <button className="btn secondary" type="submit" disabled={busy}>
+              <button className="btn secondary sm" type="submit" disabled={busy}>
                 {dismissing ? "…" : "Dismiss"}
+              </button>
+            </form>
+            <form action={approve}>
+              <input type="hidden" name="draftId" value={draft.id} />
+              <button className="btn sm" type="submit" disabled={busy}>
+                {approving ? "Approving…" : "Approve"}
               </button>
             </form>
           </>
@@ -130,7 +137,7 @@ export function DraftRow({
           <form action={approve}>
             <input type="hidden" name="draftId" value={draft.id} />
             <input type="hidden" name="retry" value="1" />
-            <button className="btn secondary" type="submit" disabled={busy}>
+            <button className="btn secondary sm" type="submit" disabled={busy}>
               {approving ? "Retrying…" : "Retry sync"}
             </button>
           </form>
@@ -139,7 +146,7 @@ export function DraftRow({
         {draft.status === "dismissed" ? (
           <form action={restore}>
             <input type="hidden" name="draftId" value={draft.id} />
-            <button className="btn secondary" type="submit" disabled={busy}>
+            <button className="btn secondary sm" type="submit" disabled={busy}>
               {restoring ? "…" : "Restore"}
             </button>
           </form>
@@ -160,7 +167,7 @@ function StatusBadge({ draft }: { draft: DraftView }) {
     const mirrored =
       draft.syncedIssueKey && draft.syncedIssueKey !== draft.issueKey;
     return (
-      <span className="badge" style={{ color: "var(--good)" }}>
+      <span className="badge good">
         ✓ in Tempo
         {mirrored ? ` · via ${draft.syncedIssueKey}` : ""}
       </span>
@@ -168,10 +175,7 @@ function StatusBadge({ draft }: { draft: DraftView }) {
   }
   if (draft.status === "approved") {
     return (
-      <span
-        className="badge"
-        style={{ color: draft.syncError ? "var(--bad)" : "var(--warn)" }}
-      >
+      <span className={`badge ${draft.syncError ? "bad" : "warn"}`}>
         {draft.syncError ? "sync failed" : "approved · syncing"}
       </span>
     );

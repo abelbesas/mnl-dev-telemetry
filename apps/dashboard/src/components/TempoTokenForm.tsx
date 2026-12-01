@@ -40,7 +40,7 @@ export function TempoTokenForm({
 
   if (disabled) {
     return (
-      <p className="muted" style={{ fontSize: "0.85rem" }}>
+      <p className="panel-note">
         Connect Jira first. A Tempo worklog needs the Jira issue id and your
         Jira account id.
       </p>
@@ -49,7 +49,7 @@ export function TempoTokenForm({
 
   return (
     <div>
-      <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
+      <p className="panel-note">
         Tempo is a separate vendor from Atlassian, so the Jira link doesn&apos;t
         cover it. Generate a token in <strong>Tempo → Settings → Data Access →
         API integration</strong> and paste it here. It is stored encrypted on the server.
@@ -69,7 +69,7 @@ export function TempoTokenForm({
         </button>
       </form>
       {hasToken ? (
-        <form action={clearFormAction} style={{ marginTop: "0.6rem" }}>
+        <form action={clearFormAction} style={{ marginTop: 10 }}>
           <button className="btn secondary" type="submit" disabled={clearing}>
             {clearing ? "Removing…" : "Remove Tempo token"}
           </button>
