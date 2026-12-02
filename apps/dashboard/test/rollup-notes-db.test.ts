@@ -68,7 +68,7 @@ describe("rollup picks up log_context notes (DB)", () => {
     if (!ready) return ctx.skip();
     await runRollup({ userId });
     const [d] = await getDb().select().from(worklogDrafts).where(eq(worklogDrafts.userId, userId));
-    expect(d!.description).toBe("NOTE-1 — 1 session, AI-assisted (Claude Code). Notes: note 1; note 2");
+    expect(d!.description).toBe("1 session, AI-assisted (Claude Code). Notes: note 1; note 2");
     expect(d!.description).not.toMatch(/someone else/);
   });
 

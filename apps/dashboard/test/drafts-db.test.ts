@@ -154,7 +154,7 @@ describe("rollup (DB)", () => {
     // Both of A's WEB-101 sessions summed into one draft.
     const web = drafts.find((d) => d.issueKey === "WEB-101")!;
     expect(web.seconds).toBe(5400);
-    expect(web.description).toBe("WEB-101 — 2 sessions, AI-assisted (Claude Code)");
+    expect(web.description).toBe("2 sessions, AI-assisted (Claude Code)");
   });
 
   dbIt("skips sessions with no issue key", async () => {
@@ -213,7 +213,7 @@ describe("rollup (DB)", () => {
       .set({
         seconds: 5400,
         edited: false,
-        description: "WEB-101 — 2 sessions, AI-assisted (Claude Code)",
+        description: "2 sessions, AI-assisted (Claude Code)",
       })
       .where(eq(worklogDrafts.id, web.id));
   });

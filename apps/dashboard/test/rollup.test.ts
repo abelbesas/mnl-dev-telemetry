@@ -160,7 +160,7 @@ describe("rollupSessions", () => {
 
   it("carries no code, paths or prompts into the description (spec §2.2)", () => {
     const drafts = rollupSessions([session()], MANILA);
-    expect(drafts[0]!.description).toBe("WEB-101 — 1 session");
+    expect(drafts[0]!.description).toBe("1 session");
   });
 });
 
@@ -168,7 +168,7 @@ describe("buildDraftDescription", () => {
   it("singularises a one-session draft", () => {
     expect(
       buildDraftDescription({ issueKey: "A-1", sessionCount: 1, aiTools: [] }),
-    ).toBe("A-1 — 1 session");
+    ).toBe("1 session");
   });
 
   it("lists AI tools when present", () => {
@@ -178,7 +178,7 @@ describe("buildDraftDescription", () => {
         sessionCount: 3,
         aiTools: ["Claude Code"],
       }),
-    ).toBe("A-1 — 3 sessions, AI-assisted (Claude Code)");
+    ).toBe("3 sessions, AI-assisted (Claude Code)");
   });
 });
 
@@ -294,7 +294,7 @@ describe("log_context notes in draft descriptions", () => {
       ],
     );
     expect(d!.description).toBe(
-      "WEB-101 — 1 session, AI-assisted (Claude Code). Notes: Wrote the export tests; Added retry handling",
+      "1 session, AI-assisted (Claude Code). Notes: Wrote the export tests; Added retry handling",
     );
   });
 
@@ -303,7 +303,7 @@ describe("log_context notes in draft descriptions", () => {
       note("other ticket", { issueKey: "API-7" }),
       note("next day", { ts: new Date("2026-08-06T03:00:00Z") }),
     ]);
-    expect(d!.description).toBe("WEB-101 — 1 session");
+    expect(d!.description).toBe("1 session");
   });
 
   it("is unchanged when there are no notes (existing descriptions stay stable)", () => {

@@ -69,7 +69,7 @@ export function buildDraftDescription(params: {
   notes?: string[];
 }): string {
   const sessions = `${params.sessionCount} session${params.sessionCount === 1 ? "" : "s"}`;
-  const base = `${params.issueKey} — ${sessions}`;
+  const base = sessions;
   const head =
     params.aiTools.length > 0
       ? `${base}, AI-assisted (${params.aiTools.join(", ")})`
