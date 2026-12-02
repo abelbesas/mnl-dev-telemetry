@@ -126,13 +126,13 @@ describe("mcp server", () => {
     }
   });
 
-  it("reports honestly when offline (queued) and when logged out", async () => {
+  it("reports honestly when delivery is in the background and when logged out", async () => {
     const queued = harness({ emit: async () => ({ loggedIn: true, sent: false }) });
     let c = await connect(queued.deps);
     try {
       const r = await c.client.callTool({ name: "task_start", arguments: { issue_key: "ABC-1" } });
       expect(r.isError).toBeFalsy();
-      expect(text(r)).toMatch(/queued locally/);
+      expect(text(r)).toMatch(/syncing in the background/);
     } finally {
       await c.close();
     }

@@ -1,7 +1,15 @@
 import { IngestClient, type IngestEvent } from "@mnl-dev-telemetry/shared";
 import { readCredentials, type Credentials } from "./credentials";
 import { mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
-import { claimBatch, settleBatch, type FlushResult } from "./spool";
+import {
+  claimBatch,
+  mergeEvents,
+  readSpool,
+  settleBatch,
+  withSpoolLock,
+  writeSpool,
+  type FlushResult,
+} from "./spool";
 
 /**
  * The one "send, or spool for next time" path (spec §4.3 item 2). The git hooks,
@@ -88,4 +96,46 @@ export async function emitEvents(
     dropped: settled.dropped,
   };
   return { ...result, loggedIn: true };
+}
+
+/**
+ * Spool-first enqueue: durably record events locally and return — no network.
+ *
+ * Why this exists (found live, 2026-12-02): the dashboard answers in ~2.5s
+ * (its function runs in a different region from its database), which is longer
+ * than any budget a hook can spend. Sending inline therefore "failed" every
+ * time — the request still landed, the client had just stopped waiting — and
+ * left the spool permanently full of already-delivered events. Hooks now enqueue
+ * and hand delivery to a detached `agent.js flush`, so server latency can never
+ * block a commit, a Claude Code turn, or an exit. A no-op when logged out.
+ */
+export async function enqueueEvents(
+  fresh: IngestEvent[],
+  opts: { paths?: MnlDevTelemetryPaths; credentials?: Credentials | null } = {},
+): Promise<{ loggedIn: boolean }> {
+  const paths = opts.paths ?? mnlDevTelemetryPaths();
+  const creds =
+    opts.credentials === undefined
+      ? readCredentials(paths.credentials)
+      : opts.credentials;
+  if (!creds) return { loggedIn: false };
+  if (fresh.length === 0) return { loggedIn: true };
+  try {
+    await withSpoolLock(paths.spool, () => {
+      writeSpool(paths.spool, mergeEvents(readSpool(paths.spool), fresh).events);
+    });
+  } catch {
+    /* disk trouble must never surface to a hook */
+  }
+  return { loggedIn: true };
+}
+
+/** Delivery budget for a flush. Detached, so it can be generous. */
+export const FLUSH_TIMEOUT_MS = 15_000;
+
+/** Send whatever is spooled. Runs in the detached `agent.js flush` process. */
+export async function flushPending(
+  opts: Omit<EmitOptions, "timeoutMs"> & { timeoutMs?: number } = {},
+): Promise<EmitResult> {
+  return emitEvents([], { ...opts, timeoutMs: opts.timeoutMs ?? FLUSH_TIMEOUT_MS });
 }

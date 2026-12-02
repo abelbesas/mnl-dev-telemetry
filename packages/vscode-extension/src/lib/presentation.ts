@@ -121,10 +121,10 @@ export function formatClaudeIntegration(
   if (last?.at) {
     const when = formatRelativeTime(last.at, now) ?? last.at;
     const what = last.emitted
-      ? `sent ${code(last.emitted)}${last.sent === false ? " (saved for retry)" : ""}`
+      ? `recorded ${code(last.emitted)}${last.queued === "spooled" ? " (sends with the next hook)" : ""}`
       : last.inGitRepo === false
         ? "ignored (not a git repo)"
-        : "nothing sent";
+        : "nothing recorded";
     lines.push(`Last Claude hook: ${code(last.hook ?? "?")} ${when}, ${what}`);
   } else if (n > 0) {
     lines.push("Last Claude hook: none yet. Start a new Claude Code session");

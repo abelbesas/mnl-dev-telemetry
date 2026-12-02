@@ -6,18 +6,21 @@ import {
   parseCcHookInput,
   type CcHookEvent,
 } from "./cc-event";
-import { emitEvents } from "./emit";
+import { enqueueEvents } from "./emit";
+import { spawnBackgroundFlush } from "./flush";
 import { repoContext } from "./git";
 import { mnlDevTelemetryPaths } from "./paths";
 
 /**
  * Entry point for `node ~/.devpulse/agent.js cc <HookEvent>`, run by Claude
- * Code's hook runner. Same contract as the git hooks: never throw, exit 0, spool
- * on failure. SessionEnd has only a ~1.5s default budget and cannot block exit,
- * so the network budget here is shorter than the git hooks' 2s.
+ * Code's hook runner. Same contract as the git hooks: never throw, exit 0.
+ *
+ * Spool-first: the event is written to the local spool (milliseconds) and a
+ * detached `agent.js flush` does the network send. SessionEnd's budget is ~1.5s
+ * and `Stop`/`SessionStart` block Claude while they run, while the API can take
+ * 2–3s from far regions — so the hook itself must never wait on the network.
  */
 
-const NETWORK_BUDGET_MS = 1200;
 const STDIN_BUDGET_MS = 500;
 
 /** Read all of stdin, but never wait longer than the budget (never hang). */
@@ -56,14 +59,13 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
   const ts = new Date().toISOString();
 
   const marker = paths.ccLastHeartbeat;
-  let result: Awaited<ReturnType<typeof emitEvents>> | null = null;
   const event = buildCcEvent(hook, input, ctx, {
     uuid: randomUUID(),
     ts,
     lastHeartbeatAt: hook === "Stop" ? readHeartbeatMarker(marker) : null,
   });
   if (!event) {
-    writeBreadcrumb(paths.ccLastHook, { hook, ts, rawStdin, input, ctx, emitted: null, result: null });
+    writeBreadcrumb(paths.ccLastHook, { hook, ts, rawStdin, input, ctx, emitted: null, queued: null });
     return;
   }
 
@@ -75,15 +77,16 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
     }
   }
 
-  result = await emitEvents([event], { timeoutMs: NETWORK_BUDGET_MS });
+  const { loggedIn } = await enqueueEvents([event], { paths });
+  const flushing = loggedIn ? spawnBackgroundFlush(paths) : false;
   writeBreadcrumb(paths.ccLastHook, {
     hook,
     ts,
     rawStdin,
     input,
     ctx,
-    emitted: event.type,
-    result,
+    emitted: loggedIn ? event.type : null,
+    queued: loggedIn ? (flushing ? "flushing" : "spooled") : null,
   });
 }
 
@@ -102,7 +105,8 @@ function writeBreadcrumb(
     input: { cwd?: string; source?: string; reason?: string };
     ctx: { repo: string | null; branch: string | null };
     emitted: string | null;
-    result: { sent: boolean; remaining: unknown[] } | null;
+    /** "flushing" = a detached sender was started; "spooled" = left for the next hook. */
+    queued: "flushing" | "spooled" | null;
   },
 ): void {
   let keys: string[] = [];
@@ -124,8 +128,7 @@ function writeBreadcrumb(
         hadSourceOrReason: Boolean(d.input.source ?? d.input.reason),
         inGitRepo: Boolean(d.ctx.repo),
         emitted: d.emitted,
-        sent: d.result?.sent ?? null,
-        spooled: d.result?.remaining.length ?? null,
+        queued: d.queued,
       }),
     );
   } catch {

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { IngestEvent } from "@mnl-dev-telemetry/shared";
-import { emitEvents } from "../src/emit";
+import { emitEvents, enqueueEvents, flushPending } from "../src/emit";
 import { mnlDevTelemetryPaths } from "../src/paths";
 import { readSpool } from "../src/spool";
 
@@ -98,5 +98,49 @@ describe("emitEvents under concurrency (the spool race)", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toHaveLength(1);
     expect(readSpool(p.spool)).toEqual([]);
+  });
+});
+
+describe("enqueueEvents + flushPending (hooks never wait on the network)", () => {
+  const mk = () => mnlDevTelemetryPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-enq-")));
+  const creds = { baseUrl: "http://x", token: "dp_t" };
+
+  it("is a no-op when logged out", async () => {
+    const p = mk();
+    expect(await enqueueEvents([ev(1)], { paths: p, credentials: null })).toEqual({ loggedIn: false });
+    expect(readSpool(p.spool)).toEqual([]);
+  });
+
+  it("records durably without any network, preserving order and de-duplicating", async () => {
+    const p = mk();
+    await enqueueEvents([ev(1)], { paths: p, credentials: creds });
+    await enqueueEvents([ev(2), ev(1)], { paths: p, credentials: creds });
+    expect(readSpool(p.spool).map((e) => e.event_uuid)).toEqual([ev(1).event_uuid, ev(2).event_uuid]);
+  });
+
+  it("many concurrent enqueues lose nothing", async () => {
+    const p = mk();
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) => enqueueEvents([ev(200 + i)], { paths: p, credentials: creds })),
+    );
+    expect(readSpool(p.spool)).toHaveLength(30);
+  });
+
+  it("a flush delivers what was enqueued and empties the spool", async () => {
+    const p = mk();
+    await enqueueEvents([ev(1), ev(2)], { paths: p, credentials: creds });
+    const sent: IngestEvent[][] = [];
+    const r = await flushPending({ paths: p, credentials: creds, send: async (e) => { sent.push(e); } });
+    expect(r.sent).toBe(true);
+    expect(sent[0]).toHaveLength(2);
+    expect(readSpool(p.spool)).toEqual([]);
+  });
+
+  it("a slow server doesn't lose events: the next flush re-sends and the server dedupes", async () => {
+    const p = mk();
+    await enqueueEvents([ev(1)], { paths: p, credentials: creds });
+    const slow = async () => { throw new Error("timeout (server actually inserted it)"); };
+    expect((await flushPending({ paths: p, credentials: creds, send: slow })).sent).toBe(false);
+    expect(readSpool(p.spool)).toHaveLength(1); // kept for retry
   });
 });
