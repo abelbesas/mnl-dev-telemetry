@@ -284,16 +284,6 @@ export default async function DraftsPage({
       <PageHeader
         title="Timesheets"
         badge={<BetaBadge />}
-        actions={
-          <div className="segmented" role="group" aria-label="Show">
-            <Link className={showAll ? "" : "on"} href="/drafts">
-              Open
-            </Link>
-            <Link className={showAll ? "on" : ""} href="/drafts?show=all">
-              Everything
-            </Link>
-          </div>
-        }
       />
       <div className="page-body stack">
         {!connection ? (
