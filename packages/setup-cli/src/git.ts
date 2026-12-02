@@ -13,12 +13,13 @@ import { detectAiCoAuthor, type HookContext, type HookName } from "./event";
  */
 
 /** Run a git command, returning trimmed stdout or null on any error. */
-function gitOut(args: string[]): string | null {
+function gitOut(args: string[], cwd?: string): string | null {
   try {
     const out = execFileSync("git", args, {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       timeout: 1500,
+      ...(cwd ? { cwd } : {}),
     });
     const trimmed = out.trim();
     return trimmed === "" ? null : trimmed;
@@ -28,14 +29,29 @@ function gitOut(args: string[]): string | null {
 }
 
 /** Repo basename only — never the full path (spec §2). */
-function repoName(): string | null {
-  const top = gitOut(["rev-parse", "--show-toplevel"]);
+function repoName(cwd?: string): string | null {
+  const top = gitOut(["rev-parse", "--show-toplevel"], cwd);
   return top ? path.basename(top) : null;
 }
 
-function currentBranch(): string | null {
-  const b = gitOut(["rev-parse", "--abbrev-ref", "HEAD"]);
-  return b && b !== "HEAD" ? b : null;
+function currentBranch(cwd?: string): string | null {
+  // symbolic-ref (unlike `rev-parse --abbrev-ref HEAD`) also works in a repo
+  // with no commits yet, and exits non-zero on a detached HEAD → null.
+  return gitOut(["symbolic-ref", "--short", "-q", "HEAD"], cwd);
+}
+
+/**
+ * Repo basename + branch for an arbitrary directory — used by the Claude Code
+ * hooks and the MCP server, which run in a project dir rather than inside a git
+ * hook. Both are null outside a git repo, which callers treat as "not a work
+ * repo: report nothing" (the Claude Code hook is global, so it fires everywhere).
+ * Basename only, never a path (spec §2).
+ */
+export function repoContext(cwd?: string): {
+  repo: string | null;
+  branch: string | null;
+} {
+  return { repo: repoName(cwd), branch: currentBranch(cwd) };
 }
 
 export function collectContext(hook: HookName, args: string[]): HookContext {

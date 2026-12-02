@@ -333,6 +333,42 @@ export const deviceAuthorizations = pgTable("device_authorizations", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
 });
 
+/**
+ * Draft tickets created by an agent via the MCP `create_ticket` tool (spec §4.4).
+ * They live ONLY in our DB: nothing here reaches Jira until a dev approves it on
+ * the dashboard (constraint 3 — agents never get Jira credentials or reach).
+ * `request_uuid` is the client's idempotency key, so a retried tool call returns
+ * the existing draft instead of creating a duplicate.
+ */
+export const ticketDrafts = pgTable(
+  "ticket_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requestUuid: uuid("request_uuid").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    project: text("project").notNull(),
+    status: draftStatus("status").notNull().default("draft"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** Set once Jira has accepted the ticket. */
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    /** The Jira issue this draft became, e.g. `ABC-123`. */
+    jiraIssueKey: text("jira_issue_key"),
+    /** Last push failure, shown on the row so an outage never 500s the page. */
+    syncError: text("sync_error"),
+  },
+  (t) => [
+    uniqueIndex("ticket_drafts_user_request_key").on(t.userId, t.requestUuid),
+    index("ticket_drafts_user_status_idx").on(t.userId, t.status),
+  ],
+);
+
 /** Audit trail (spec §5): token issue/revoke, draft approval, sync push. */
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -355,5 +391,6 @@ export type NewTaskSessionRow = typeof taskSessions.$inferInsert;
 export type TaskEstimateRow = typeof taskEstimates.$inferSelect;
 export type WorklogDraftRow = typeof worklogDrafts.$inferSelect;
 export type NewWorklogDraftRow = typeof worklogDrafts.$inferInsert;
+export type TicketDraftRow = typeof ticketDrafts.$inferSelect;
 export type JiraConnectionRow = typeof jiraConnections.$inferSelect;
 export type MirrorLinkRow = typeof mirrorLinks.$inferSelect;

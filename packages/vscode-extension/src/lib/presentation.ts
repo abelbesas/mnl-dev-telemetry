@@ -85,6 +85,53 @@ export function formatLastSend(
   return `Last event ${outcome}${count}${hook}: ${when}`;
 }
 
+/**
+ * One line for the Claude Code side of the install (Phase 3): are the hooks
+ * wired, is the MCP server registered, and did a Claude hook actually fire. This
+ * is what turns "silently not tracking my Claude sessions" into something a dev
+ * can see. `markdown` follows the same convention as `formatLastSend`.
+ */
+export function formatClaudeIntegration(
+  status: Pick<
+    MnlDevTelemetryStatus,
+    "claudeHooks" | "mcpInstalled" | "mcpRegisteredClaude" | "lastClaudeHook"
+  > | null,
+  now: Date,
+  opts: { markdown?: boolean } = {},
+): string[] {
+  if (!status) return [];
+  const code = (t: string) => (opts.markdown === false ? t : `\`${t}\``);
+  const total = 3;
+  const n = status.claudeHooks.length;
+  const hooks =
+    n === total
+      ? "Claude Code hooks: on"
+      : n === 0
+        ? "Claude Code hooks: off — re-run Enable to add them"
+        : `Claude Code hooks: partial (${n}/${total}) — re-run Enable`;
+
+  let mcp: string;
+  if (!status.mcpInstalled) mcp = "MCP server: not installed — re-run Enable";
+  else if (status.mcpRegisteredClaude === true) mcp = "MCP server: registered with Claude Code";
+  else if (status.mcpRegisteredClaude === false) mcp = "MCP server: installed but NOT registered with Claude Code";
+  else mcp = "MCP server: installed; registration unknown (`claude` CLI not on PATH)";
+
+  const last = status.lastClaudeHook;
+  const lines = [hooks, mcp];
+  if (last?.at) {
+    const when = formatRelativeTime(last.at, now) ?? last.at;
+    const what = last.emitted
+      ? `sent ${code(last.emitted)}${last.sent === false ? " (saved for retry)" : ""}`
+      : last.inGitRepo === false
+        ? "ignored (not a git repo)"
+        : "nothing sent";
+    lines.push(`Last Claude hook: ${code(last.hook ?? "?")} ${when}, ${what}`);
+  } else if (n > 0) {
+    lines.push("Last Claude hook: none yet. Start a new Claude Code session");
+  }
+  return lines;
+}
+
 /** Issue key for the current branch, or null. Branch only, per Phase 4. */
 export function issueKeyForRepo(repo: RepoContext | null): string | null {
   return extractIssueKey(repo?.branch ?? null, null);
@@ -104,6 +151,7 @@ function activeFooter(input: PresentationInput): string[] {
     `Dashboard: [${url}](${timelineUrl(url)})`,
     `Token: ${label ? `\`${label}\`` : "(unlabelled)"}`,
     formatLastSend(input.status?.lastSend ?? null, input.now),
+    ...formatClaudeIntegration(input.status ?? null, input.now),
     // Disclose the one thing the extension itself sends, and its scope.
     `Heartbeat: every ${HEARTBEAT_INTERVAL_MINUTES} min while you're editing. Repo and branch only`,
   ];

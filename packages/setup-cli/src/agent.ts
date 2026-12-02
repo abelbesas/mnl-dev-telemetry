@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import { IngestClient } from "@mnl-dev-telemetry/shared";
 import { readCredentials } from "./credentials";
 import { collectContext } from "./git";
 import { buildEvent, type HookName } from "./event";
 import { mnlDevTelemetryPaths } from "./paths";
-import { flushSpool, readSpool, writeSpool } from "./spool";
+import { emitEvents } from "./emit";
+import { runClaudeCodeHook } from "./cc-hook";
 
 /**
  * The git-hook agent (`~/.devpulse/agent.js`). Invoked as
@@ -26,6 +26,12 @@ const VALID_HOOKS: readonly HookName[] = [
 ];
 
 async function main(): Promise<void> {
+  // `node agent.js cc <SessionStart|SessionEnd|Stop>` — a Claude Code hook.
+  if (process.argv[2] === "cc") {
+    await runClaudeCodeHook(process.argv[3]);
+    return;
+  }
+
   const hook = process.argv[2] as HookName | undefined;
   if (!hook || !VALID_HOOKS.includes(hook)) return;
   const gitArgs = process.argv.slice(3);
@@ -47,23 +53,13 @@ async function main(): Promise<void> {
     }
   })();
 
-  const pending = readSpool(paths.spool);
-
-  const client = new IngestClient({
-    baseUrl: creds.baseUrl,
-    token: creds.token,
+  // Same claim → send → settle path as the Claude hooks and the MCP server, so
+  // concurrent invocations can't lose each other's spooled events.
+  const result = await emitEvents(fresh, {
     timeoutMs: 2000,
+    paths,
+    credentials: creds,
   });
-
-  const result = await flushSpool({
-    pending,
-    fresh,
-    send: async (events) => {
-      await client.sendEvents(events);
-    },
-  });
-
-  writeSpool(paths.spool, result.remaining);
 
   // Small breadcrumb for `status` (best-effort; never fatal).
   try {

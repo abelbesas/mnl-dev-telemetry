@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Logo } from "@/components/Logo";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -138,18 +139,16 @@ export function AppShell({
             <path d="M4 6h16M4 12h16M4 18h16" />
           </Icon>
         </button>
-        <span className="grow">MnlDevTelemetry</span>
+        <span className="grow">
+          <Logo height={26} />
+        </span>
       </div>
 
       <div className={`scrim ${open ? "open" : ""}`} onClick={() => setOpen(false)} />
 
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Sidebar">
         <Link href="/timeline" className="sb-brand">
-          <picture>
-            <source srcSet="/logo.webp" type="image/webp" />
-            <img src="/logo.png" width={22} height={22} alt="" />
-          </picture>
-          <span>MnlDevTelemetry</span>
+          <Logo height={40} mark />
         </Link>
 
         <nav aria-label="Main" style={{ display: "contents" }}>

@@ -226,9 +226,9 @@ code {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  justify-content: flex-start;
   padding: 0 8px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
   font-weight: 600;
   font-size: 14px;
   color: var(--text);
@@ -237,11 +237,34 @@ code {
 .sb-brand:hover {
   text-decoration: none;
 }
-.sb-brand img {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+.logo {
+  display: inline-flex;
+  align-items: center;
   flex: none;
+}
+.logo img {
+  width: auto;
+  display: block;
+}
+.logo-mark {
+  display: none !important;
+}
+.logo-dark {
+  display: none !important;
+}
+:root[data-theme="dark"] .logo-light {
+  display: none !important;
+}
+:root[data-theme="dark"] .logo-dark {
+  display: block !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .logo-light {
+    display: none !important;
+  }
+  :root:not([data-theme]) .logo-dark {
+    display: block !important;
+  }
 }
 .sb-label {
   padding: 12px 8px 4px;
@@ -1024,10 +1047,7 @@ a.no-progress:hover {
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-.auth-card img {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+.auth-logo {
   margin-bottom: 16px;
 }
 .auth-card h1 {
@@ -1129,7 +1149,6 @@ a.no-progress:hover {
     justify-content: center;
     width: 100%;
   }
-  .sb-brand span,
   .sb-link span,
   .sb-user,
   .sb-label {
@@ -1178,6 +1197,24 @@ a.no-progress:hover {
   }
 }
 
+@media (min-width: 721px) and (max-width: 1023px) {
+  .sidebar .sb-brand {
+    min-height: 48px;
+  }
+  .sidebar .sb-brand .logo {
+    height: 32px !important;
+  }
+  .sidebar .sb-brand .logo img.logo-light,
+  .sidebar .sb-brand .logo img.logo-dark {
+    display: none !important;
+  }
+  .sidebar .sb-brand .logo img.logo-mark {
+    display: block !important;
+    width: 32px;
+    height: 32px;
+  }
+}
+
 /* --- Mobile: top bar + drawer ------------------------------------------ */
 
 @media (max-width: 720px) {
@@ -1217,7 +1254,6 @@ a.no-progress:hover {
     justify-content: flex-start;
     padding: 0 8px;
   }
-  .sidebar .sb-brand span,
   .sidebar .sb-link span,
   .sidebar .sb-user,
   .sidebar .sb-label {

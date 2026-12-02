@@ -17,10 +17,16 @@ export interface MnlDevTelemetryPaths {
   home: string;
   credentials: string;
   agentJs: string;
+  /** Bundled MCP server (ESM; the SDK is ESM-only), registered with Claude Code / Cursor. */
+  mcpJs: string;
   hooksDir: string;
   previousHooksPath: string;
   spool: string;
   lastSend: string;
+  /** Throttle marker for Claude Code `Stop` heartbeats. */
+  ccLastHeartbeat: string;
+  /** What the last Claude Code hook received (keys only — never values). */
+  ccLastHook: string;
 }
 
 export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTelemetryPaths {
@@ -28,9 +34,12 @@ export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTeleme
     home,
     credentials: path.join(home, "credentials"),
     agentJs: path.join(home, "agent.js"),
+    mcpJs: path.join(home, "mcp.mjs"),
     hooksDir: path.join(home, "hooks"),
     previousHooksPath: path.join(home, "previous-hooks-path"),
     spool: path.join(home, "spool.json"),
     lastSend: path.join(home, "last-send.json"),
+    ccLastHeartbeat: path.join(home, "cc-last-heartbeat"),
+    ccLastHook: path.join(home, "cc-last-hook.json"),
   };
 }

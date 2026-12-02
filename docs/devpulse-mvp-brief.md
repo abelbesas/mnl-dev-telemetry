@@ -98,22 +98,38 @@ Turns raw events into `task_sessions`. MVP algorithm, run on a schedule (cron ro
 
 1. Device-auth style login: prints a dashboard URL + code; on approval the CLI receives an agent token; stores it in `~/.devpulse/credentials` (0600).
 2. Writes hook scripts to `~/.devpulse/hooks/` and sets global `core.hooksPath`. Hooks handled: `post-commit`, `post-checkout` (branch switch), `pre-push`. Each hook execs `node ~/.devpulse/agent.js <type>`, which builds the event (repo basename, branch, issue key, diff stats via `git diff --shortstat`) and POSTs it. **Fire-and-forget with a 2s timeout and local spool file on failure** (retried next invocation) — a hook must never block or break a dev's commit, even fully offline.
-3. Writes the MCP server entry into Claude Code and Cursor config files if present.
-4. Installs Claude Code hooks config (§4.4).
+3. Copies the bundled MCP server to `~/.devpulse/mcp.mjs` and registers it: for Claude Code via `claude mcp add --scope user` (user-scope servers live in `~/.claude.json`, which Claude Code owns — the CLI is the supported way in; if `claude` isn't on PATH the installer prints the exact command), for Cursor by merging into `~/.cursor/mcp.json` when `~/.cursor` exists.
+4. Merges Claude Code hooks into `~/.claude/settings.json` (§4.4). Idempotent: re-running `install` adds only what's missing, so an existing install upgrades in place — no uninstall needed.
 5. `npx @mnl-dev-telemetry/setup status` prints what's installed, token label, last event sent. `--uninstall` reverses everything.
 
 Edge case to handle: devs who already use `core.hooksPath` or husky — our hook scripts must chain-call any pre-existing hooks path if one was set (store the old value, exec it after ours).
 
 ### 4.4 MCP server + Claude Code hooks (`packages/mcp-server`)
 
-Runs as stdio MCP server: `npx @mnl-dev-telemetry/mcp`. Tools (all thin wrappers that emit events / query the API):
+> **Revised 2026-12-02** against the current Claude Code and MCP docs; the original text (written months earlier) had five stale points, called out inline below.
 
-- `task_start(issue_key)` / `task_stop()` — explicit task boundary events.
-- `get_my_tasks()` — reads the dev's open drafts/recent issue keys (this is the one read scope agent tokens get: own-data, current-day only).
-- `log_context(summary)` — attaches a short human/AI-written summary event to the current session; surfaces later in the draft description.
-- `create_ticket(title, description, project)` — creates a **draft ticket** in our DB (not directly in Jira); dashboard approval pushes it out. Keeps constraint 3 intact.
+Runs as a **local stdio** MCP server, started by the editor from `~/.devpulse/mcp.mjs` (a single self-contained bundle — no `npx` at runtime, works offline). It is never deployed; it forwards to the deployed ingestion API with the dev's agent token. Built on the MCP TypeScript SDK **v2** (`@modelcontextprotocol/server`, `serveStdio`; the v1 `@modelcontextprotocol/sdk` is maintenance-only). v2 needs zod 4, so tool-argument schemas live in the package while every payload that leaves the machine is still validated by `packages/shared`. Tools (thin wrappers that emit events / call the API):
 
-Claude Code hooks (installed by setup CLI into `~/.claude/settings.json`): `SessionStart` and `SessionEnd`/`Stop` emit `session_start`/`session_end` events with cwd repo + branch. Consult current Claude Code hooks documentation during implementation — do not rely on memory for hook event names or config schema.
+- `task_start(issue_key)` / `task_stop()` — explicit task boundary events (`source: mcp`).
+- `get_my_tasks()` — `GET /api/agent/my-tasks`: the dev's own drafts and issue keys for the **current local day** (the one read scope agent tokens get).
+- `log_context(summary)` — a `tool_call` event with `metadata.tool = "log_context"` and a ≤500-char `summary` (no new event type or enum migration). Surfaces later in the draft description. A tripwire rejects summaries containing code fences or file paths (§2).
+- `create_ticket(title, description, project)` — `POST /api/agent/tickets` stores a **draft ticket** in `ticket_drafts` (idempotent on a client `request_uuid`), not in Jira. Dashboard approval pushes it out. Keeps constraint 3 intact. *(Approval UI and Jira push belong to Phase 5.)*
+
+The server sets MCP `instructions` (shown to Claude at session start, capped at 4,096 chars) telling it when to call each tool and never to put code, paths or prompt text in a summary.
+
+**Claude Code hooks** — installed by the setup CLI into user-level `~/.claude/settings.json`, so they fire for every Claude Code session on the machine (user, project and local hooks *merge*; they don't replace each other). Each is a `command` hook running `node ~/.devpulse/agent.js cc <Event>`, which reads the JSON Claude Code pipes to stdin and keeps **only** `cwd` (reduced to repo basename + branch) and `source`/`reason` — never `transcript_path` or message fields (§2). Outside a git repo it sends nothing.
+
+| Hook | Becomes | Notes |
+|---|---|---|
+| `SessionStart` (matcher `startup\|resume\|clear\|fork`) | `session_start` | Fires on resume/clear/fork too, not only a fresh start; `compact` is excluded. `SessionStart` supports only `command`/`mcp_tool` handlers (no `http`) and runs before MCP servers are up, so it must be a command hook. |
+| `SessionEnd` | `session_end` | **Default budget is 1.5s and it cannot block exit** (a per-hook `timeout` raises it, max 60s). The agent uses a 1.2s network budget and spools on failure. |
+| `Stop` | `heartbeat` (throttled to one per `HEARTBEAT_INTERVAL_MINUTES`) | **`Stop` fires every turn, not at session end** — the original brief's `SessionEnd`/`Stop` pairing was wrong. It is used only as a heartbeat, never as a boundary. |
+
+Deliberately not wired: `PostToolUse` (one process spawn per tool call for little extra signal; the per-turn heartbeat already keeps the 45-minute gap from splitting active work). Revisit if sessions with very long single turns under-count.
+
+**Not used: Claude Code's OpenTelemetry export** (`CLAUDE_CODE_ENABLE_TELEMETRY` + `OTEL_*`). It is first-class now and carries token/cost/tool metrics, but it targets an OTLP receiver (not our JSON API), includes `user.email`/account ids by default, and has opt-in flags that export prompts and tool content — a poor fit for §2 without a filtering collector. Candidate for Phase 8 (deeper AI attribution), as a server-side OTLP endpoint that drops everything but counts.
+
+**Scope: local only.** Cloud Claude Code sessions run on a remote VM with none of this installed; they remain visible only through commit co-author trailers. A remote (HTTP) MCP server would be the route to cover them — a separate design.
 
 ### 4.5 Dashboard (`apps/dashboard`)
 
@@ -177,7 +193,7 @@ Scaffold workspaces; `packages/shared` (event zod schemas, issue-key regex, API 
 Device-auth token flow (dashboard side can be a minimal API route now, UI later); hooks install with `core.hooksPath` + chaining of pre-existing path; agent.js event construction; offline spool + retry; `status` and `--uninstall`.
 *Accept:* in a scratch repo, commits/branch switches/pushes appear as events; committing works offline; uninstall restores prior hooksPath.
 
-**Phase 3 — MCP server + Claude Code hooks.**
+**Phase 3 — MCP server + Claude Code hooks.** ✅ built — see `docs/phase-3-notes.md`.
 Tools per §4.4; stdio server; hooks config installed by setup CLI; events flow with source `mcp`/`cc_hook`.
 *Accept:* server passes MCP inspector; `task_start` from a Claude Code session creates an event; SessionStart/End events arrive with repo+branch.
 
