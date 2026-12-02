@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Logo } from "@/components/Logo";
+import { BetaBadge } from "@/components/BetaBadge";
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +20,7 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   leadOnly?: boolean;
+  beta?: boolean;
 }
 
 const WORK: NavItem[] = [
@@ -34,7 +36,8 @@ const WORK: NavItem[] = [
   },
   {
     href: "/drafts",
-    label: "Drafts",
+    label: "Timesheets",
+    beta: true,
     icon: (
       <Icon>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -117,6 +120,7 @@ export function AppShell({
       >
         {l.icon}
         <span>{l.label}</span>
+        {l.beta ? <BetaBadge className="sb-beta" /> : null}
       </Link>
     );
   };

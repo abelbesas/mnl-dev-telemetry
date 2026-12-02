@@ -4,6 +4,7 @@ import { ApproveDayButton } from "@/components/ApproveDayButton";
 import { DraftRow, type DraftActionState } from "@/components/DraftRow";
 import { TicketDraftRow } from "@/components/TicketDraftRow";
 import { InfoTip } from "@/components/InfoTip";
+import { BetaBadge } from "@/components/BetaBadge";
 import { PageHeader } from "@/components/PageHeader";
 import {
   approveDay,
@@ -39,7 +40,7 @@ export const dynamic = "force-dynamic";
 const WINDOW_DAYS = 14;
 
 /**
- * Drafts — the core screen (spec §4.5). Nightly drafts listed by day, each
+ * Timesheets (route: /drafts) — the core screen (spec §4.5). Nightly drafts listed by day, each
  * editable and approvable; approval is the mandatory human gate before anything
  * reaches Tempo (spec §2.5).
  */
@@ -281,8 +282,8 @@ export default async function DraftsPage({
   return (
     <>
       <PageHeader
-        title="Drafts"
-        description="Nothing reaches Tempo until you approve it."
+        title="Timesheets"
+        badge={<BetaBadge />}
         actions={
           <div className="segmented" role="group" aria-label="Show">
             <Link className={showAll ? "" : "on"} href="/drafts">

@@ -292,6 +292,27 @@ code {
   background: var(--active);
   color: var(--text);
 }
+.beta-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: default;
+}
+.sb-link .sb-beta {
+  margin-left: auto;
+}
 .sb-link svg {
   flex: none;
   color: var(--muted);
@@ -1150,6 +1171,7 @@ a.no-progress:hover {
     width: 100%;
   }
   .sb-link span,
+  .sb-link .sb-beta,
   .sb-user,
   .sb-label {
     display: none;
@@ -1258,6 +1280,9 @@ a.no-progress:hover {
   .sidebar .sb-user,
   .sidebar .sb-label {
     display: revert;
+  }
+  .sidebar .sb-link .sb-beta {
+    display: inline-flex;
   }
   .sidebar .sb-link {
     width: auto;

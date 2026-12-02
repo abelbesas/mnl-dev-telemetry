@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 /** Sticky page header: title (+ optional breadcrumb parent), one-line description, right-aligned actions. */
 export function PageHeader({
   title,
+  badge,
   description,
   parent,
   actions,
 }: {
   title: string;
+  badge?: ReactNode;
   description?: ReactNode;
   parent?: { href: string; label: string };
   actions?: ReactNode;
@@ -27,6 +29,7 @@ export function PageHeader({
           </>
         ) : null}
         <h1>{title}</h1>
+        {badge}
         {description ? <p>{description}</p> : null}
       </div>
       {actions ? <div className="page-actions">{actions}</div> : null}
