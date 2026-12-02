@@ -355,6 +355,13 @@ export const ticketDrafts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** Set once Jira has accepted the ticket. */
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    /** The Jira issue this draft became, e.g. `ABC-123`. */
+    jiraIssueKey: text("jira_issue_key"),
+    /** Last push failure, shown on the row so an outage never 500s the page. */
+    syncError: text("sync_error"),
   },
   (t) => [
     uniqueIndex("ticket_drafts_user_request_key").on(t.userId, t.requestUuid),

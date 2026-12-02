@@ -19,6 +19,7 @@ export {
   type UninstallOptions,
   type MnlDevTelemetryStatus,
   type LastSend,
+  type ClaudeHookBreadcrumb,
 } from "./install";
 
 export { deviceLogin, type DeviceLoginOptions } from "./device-auth";

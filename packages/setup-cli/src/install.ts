@@ -199,6 +199,20 @@ export interface LastSend {
   dropped?: number;
 }
 
+/** Breadcrumb written by the Claude Code hook (`cc-last-hook.json`); keys only, no values. */
+export interface ClaudeHookBreadcrumb {
+  at?: string;
+  hook?: string;
+  stdinBytes?: number;
+  stdinKeys?: string[];
+  hadCwd?: boolean;
+  hadSourceOrReason?: boolean;
+  inGitRepo?: boolean;
+  emitted?: string | null;
+  sent?: boolean | null;
+  spooled?: number | null;
+}
+
 /**
  * Everything `status` reports, as data. `runStatus` prints it; GUI embedders
  * (the VS Code extension) render it into a status bar tooltip instead — so the
@@ -222,6 +236,8 @@ export interface MnlDevTelemetryStatus {
   lastSend: LastSend | null;
   /** Claude Code hook events wired in settings.json (SessionStart/SessionEnd/Stop). */
   claudeHooks: string[];
+  /** What the last Claude Code hook received/did (structure only), or null if none ran yet. */
+  lastClaudeHook: ClaudeHookBreadcrumb | null;
   /** Whether the bundled MCP server file is in place. */
   mcpInstalled: boolean;
   /** MCP registered with Claude Code: true/false, or null when `claude` isn't on PATH. */
@@ -247,6 +263,7 @@ export function getStatus(): MnlDevTelemetryStatus {
         return [];
       }
     })(),
+    lastClaudeHook: readJson(paths.ccLastHook) as ClaudeHookBreadcrumb | null,
     mcpInstalled: fs.existsSync(paths.mcpJs),
     mcpRegisteredClaude: isRegisteredWithClaudeCode(),
   };
@@ -279,6 +296,17 @@ export function runStatus(): void {
     "  claude hooks:    ",
     s.claudeHooks.length ? s.claudeHooks.join(", ") : "(none)",
   );
+  if (s.lastClaudeHook) {
+    const h = s.lastClaudeHook;
+    console.log(
+      "  last claude hook:",
+      `${h.hook ?? "?"} at ${h.at ?? "?"} · stdin ${h.stdinBytes ?? 0}B keys=[${(h.stdinKeys ?? []).join(",")}]`,
+      `· ${h.inGitRepo ? "git repo" : "not a git repo (ignored)"}`,
+      h.emitted ? `· sent ${h.emitted}${h.sent === false ? " (spooled)" : ""}` : "· nothing sent",
+    );
+  } else {
+    console.log("  last claude hook: (none yet — start a new Claude Code session)");
+  }
   console.log(
     "  mcp server:      ",
     s.mcpInstalled ? "installed" : "(not installed)",
@@ -345,7 +373,8 @@ export async function runUninstall(opts: UninstallOptions = {}): Promise<void> {
     paths.previousHooksPath,
     paths.spool,
     paths.lastSend,
-    path.join(paths.home, "cc-last-heartbeat"),
+    paths.ccLastHeartbeat,
+    paths.ccLastHook,
   ]) {
     fs.rmSync(f, { force: true });
   }

@@ -19,6 +19,33 @@ remote VM with none of this installed).
   `summary` on `tool_call` metadata, `trigger` on session metadata.
 - `docs/devpulse-mvp-brief.md` §4.3/§4.4 rewritten (see "Docs that were stale").
 
+## Follow-up pass (pending items from the first cut, now closed)
+
+- **Spool race fixed.** `spool.ts` now has a short `mkdir` lock plus a
+  crash-safe claim → send → settle flow (`claimBatch` / `settleBatch`); the git
+  hooks, Claude hooks and MCP server all go through `emitEvents`. Also fixed a
+  second race (a fixed `.tmp` filename shared by writers). Tested with 25
+  concurrent failing sends (nothing lost, no leftovers) and orphan recovery, and
+  with 12 simultaneous real hook processes against a downed server.
+- **`log_context` now reaches draft descriptions.** The rollup reads `log_context`
+  `tool_call` events and appends `Notes: …` (deduped, newest 5, ≤600 chars,
+  deterministic order) to the matching ticket + day. Untouched `draft` rows are
+  refreshed when new notes arrive; edited/approved/synced rows are left alone, as
+  before.
+- **Ticket approval screen.** `/drafts` has a "New ticket from your agent" section:
+  **Approve & create** creates the ticket in Jira **as the dev** (their own OAuth
+  link — `write:jira-work` was already requested; no service account), **Dismiss**,
+  **Restore**, **Retry** on failure. Own-data enforced in `lib/tickets.ts`.
+  Migration **`0007`** adds `approved_at`, `synced_at`, `jira_issue_key`,
+  `sync_error` to `ticket_drafts` (additive, nullable).
+- **Extension shows Claude/MCP state** in the tooltip and the status report: hooks
+  on/partial/off, MCP installed/registered/unknown, and the last Claude hook.
+- **Hook diagnostics.** The Claude hook now writes `~/.devpulse/cc-last-hook.json`
+  (stdin byte count and top-level key NAMES only — never values) and `status`
+  prints it. This exists because the first live `session_start` had no `trigger`,
+  which means the Mac app's hook input may omit `source`; `status` now shows
+  exactly which keys arrive.
+
 ## Decisions worth knowing
 
 | Decision | Why |
@@ -57,40 +84,43 @@ remote VM with none of this installed).
   `uninstall` restores the original `settings.json` byte-for-byte. Found and fixed
   a bug there (branch was null in repos with no commits).
 
+**Verified live by you (2026-12-02):** hooks fire from the Claude Mac app
+(`session_start` + `heartbeat` with repo/branch/issue key reach Neon) and the MCP
+tools register and appear in a session.
+
 **Not verified — do these before relying on it**
-1. **A real Claude Code session.** Nothing here has run inside Claude Code itself
-   (the `claude` binary was not on PATH where this was built). Checklist M1–M10 in
-   `docs/testing.md`. Specifically unconfirmed: that `claude mcp add … -- node <path>`
-   works as written, that user-scope `settings.json` hooks fire with these matchers,
-   and `CLAUDE_CONFIG_DIR` being honoured for the settings path.
-2. **MCP Inspector** — not run (it downloads a package; run it yourself, command in
-   `docs/testing.md`).
-3. **Migration `0006` is generated but NOT applied**, and the two DB-backed tests in
-   `apps/dashboard/test/agent-api.test.ts` skip until it is. The route handlers have
-   therefore not been exercised against a database. `apps/dashboard/.env` points at a
-   hosted Neon DB, so applying it is your call (`pnpm db:migrate`).
-4. **SessionEnd delivery on real exit** — the docs don't say whether work can finish
-   after an interactive session exits. The hook has a 5s timeout and a 1.2s network
-   budget and spools on failure, so a lost send is recovered by the next hook/commit,
-   not lost — but the live behaviour is unobserved.
+1. **Migrations `0006` is applied; `0007` is NOT.** Until `pnpm db:migrate` runs
+   (use the direct Neon URL), the ticket Approve/Dismiss/Retry flow and the
+   DB-backed tests in `apps/dashboard/test/tickets.test.ts` /
+   `agent-api.test.ts` can't run (they skip). The Drafts page degrades safely: the
+   tickets section just hides if its query fails.
+2. **Live Jira ticket creation** — `POST /rest/api/3/issue` with the dev's OAuth
+   token has never been exercised (needs a connected Jira). Failures are stored on
+   the row and retryable, but the happy path against real Atlassian is unproven.
+3. **DB runner for `log_context` notes** (`rollup-run.ts`) — the pure rollup is
+   unit-tested; the query that feeds it has not run against a database.
+4. **`session_end` on the Mac app** — whether/when it fires for a chat you leave
+   open is unobserved. The tracker doesn't depend on it (45-minute gap closes
+   sessions; end time = last event).
+5. **MCP Inspector** — not run (downloads a package; command in `docs/testing.md`).
+6. **Unprompted `task_start`** — whether Claude calls it on its own is the day of
+   real usage you're running; see the SQL in `docs/testing.md`.
 
 ## Known limitations / follow-ups
 
-- **Spool race (pre-existing, now more reachable):** two processes can read/write
-  `spool.json` at once (e.g. a cc hook and a commit). Events are idempotent by
-  `event_uuid`, but a concurrent write could drop a spooled event. Add a lock or
-  per-event spool files if it shows up.
-- `log_context` summaries are stored but **not yet merged into worklog draft
-  descriptions** (that's the rollup, Phase 5 territory). `ticket_drafts` has no
-  approval UI or Jira push yet either.
+- Jira has no idempotency key for create-issue. If Jira accepts a ticket but the
+  follow-up DB write fails, a retry would create a duplicate; each ticket carries a
+  `mnl-dev-telemetry-draft-<id>` label so it is findable. A JQL probe before create
+  would close this.
 - `session_end` also fires on `/clear` and `/resume`; the stitcher closes a session
-  on any `session_end`. The paired `session_start` reopens it immediately, so
-  reported time is unaffected, but it inflates session counts slightly.
-- Very long single turns (>45 min with no `Stop`) could still split a session; this
-  is where `PostToolUse` would earn its keep.
-- The VS Code extension bundles `mcp.mjs` and passes `mcpSourcePath`, but its setup
-  UI/status bar don't surface the MCP/Claude-hook state yet (only `getStatus()`
-  carries it).
+  on any `session_end`. The paired `session_start` reopens it, so reported time is
+  unaffected, but session counts inflate slightly.
+- Very long single turns (>45 min with no `Stop`) could still split a session; that
+  is where a `PostToolUse` hook would earn its keep.
+- Ticket drafts are always created as issue type `Task`, and the agent supplies the
+  project key; there is no per-user default project or type mapping yet.
+- `rollup.ts` used to contain a literal NUL byte (as a map-key separator), which
+  made git and grep treat it as binary. It is now the escape `\u0000`.
 
 ## Docs that were stale (fixed in `docs/devpulse-mvp-brief.md`)
 

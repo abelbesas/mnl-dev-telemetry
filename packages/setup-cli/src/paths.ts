@@ -23,6 +23,10 @@ export interface MnlDevTelemetryPaths {
   previousHooksPath: string;
   spool: string;
   lastSend: string;
+  /** Throttle marker for Claude Code `Stop` heartbeats. */
+  ccLastHeartbeat: string;
+  /** What the last Claude Code hook received (keys only — never values). */
+  ccLastHook: string;
 }
 
 export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTelemetryPaths {
@@ -35,5 +39,7 @@ export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTeleme
     previousHooksPath: path.join(home, "previous-hooks-path"),
     spool: path.join(home, "spool.json"),
     lastSend: path.join(home, "last-send.json"),
+    ccLastHeartbeat: path.join(home, "cc-last-heartbeat"),
+    ccLastHook: path.join(home, "cc-last-hook.json"),
   };
 }

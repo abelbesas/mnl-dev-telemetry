@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { ApproveDayButton } from "@/components/ApproveDayButton";
 import { DraftRow, type DraftActionState } from "@/components/DraftRow";
+import { TicketDraftRow } from "@/components/TicketDraftRow";
 import { InfoTip } from "@/components/InfoTip";
 import { PageHeader } from "@/components/PageHeader";
 import {
@@ -19,6 +20,14 @@ import { getUser } from "@/lib/queries";
 import { localDateKey } from "@/lib/rollup";
 import { runRollup } from "@/lib/rollup-run";
 import { requireUser } from "@/lib/session";
+import {
+  approveTicketDraft,
+  dismissTicketDraft,
+  getUserTicketDraft,
+  getUserTicketDrafts,
+  pushTicketDraft,
+  restoreTicketDraft,
+} from "@/lib/tickets";
 import { runStitch } from "@/lib/stitch-run";
 import { syncDraft } from "@/lib/sync-run";
 import type { WorklogDraftRow } from "@/db/schema";
@@ -68,6 +77,16 @@ export default async function DraftsPage({
     statuses: showAll
       ? ["draft", "approved", "synced", "dismissed"]
       : ["draft", "approved"],
+  });
+
+  // Agent-drafted tickets (MCP `create_ticket`). Never allowed to blank the page:
+  // if the query fails (e.g. a migration not applied yet) the section just hides.
+  const tickets = await getUserTicketDrafts(
+    sessionUser.id,
+    showAll ? ["draft", "approved", "synced", "dismissed"] : ["draft", "approved"],
+  ).catch((err) => {
+    console.error("drafts: ticket drafts unavailable", err);
+    return [];
   });
 
   const connection = await getConnectionSummary(sessionUser.id).catch(() => null);
@@ -181,6 +200,59 @@ export default async function DraftsPage({
     return result;
   }
 
+  async function approveTicket(
+    _state: DraftActionState,
+    formData: FormData,
+  ): Promise<DraftActionState> {
+    "use server";
+    const u = await requireUser();
+    const id = String(formData.get("ticketId"));
+    const isRetry = formData.get("retry") === "1";
+
+    let ticket = null;
+    if (isRetry) {
+      ticket = await getUserTicketDraft(u.id, id);
+      if (!ticket) return { ok: false, message: "Ticket draft not found." };
+    } else {
+      const approved = await approveTicketDraft(u.id, id);
+      if (!approved.ok || !approved.draft) {
+        revalidatePath("/drafts");
+        return { ok: false, message: approved.message };
+      }
+      ticket = approved.draft;
+    }
+
+    // Creates the ticket in Jira as the dev. Never throws; a failure is stored
+    // on the row so the page still renders and the dev can retry.
+    const outcome = await pushTicketDraft(u.id, ticket);
+    revalidatePath("/drafts");
+    return outcome.status === "synced"
+      ? { ok: true, message: outcome.message }
+      : { ok: false, message: `Approved, but not created yet. ${outcome.message}` };
+  }
+
+  async function dismissTicket(
+    _state: DraftActionState,
+    formData: FormData,
+  ): Promise<DraftActionState> {
+    "use server";
+    const u = await requireUser();
+    const result = await dismissTicketDraft(u.id, String(formData.get("ticketId")));
+    revalidatePath("/drafts");
+    return result;
+  }
+
+  async function restoreTicket(
+    _state: DraftActionState,
+    formData: FormData,
+  ): Promise<DraftActionState> {
+    "use server";
+    const u = await requireUser();
+    const result = await restoreTicketDraft(u.id, String(formData.get("ticketId")));
+    revalidatePath("/drafts");
+    return result;
+  }
+
   // --- Render -------------------------------------------------------------
 
   const pending = drafts.filter((d) => d.status === "draft");
@@ -267,6 +339,34 @@ export default async function DraftsPage({
             <div className="metric-sub">failed syncs</div>
           </div>
         </div>
+
+        {tickets.length > 0 ? (
+          <div className="grid-table cols-drafts">
+            <div className="gt-head" role="presentation">
+              <span>Project</span>
+              <span>Type</span>
+              <span>New ticket from your agent</span>
+              <span />
+            </div>
+            {tickets.map((t) => (
+              <TicketDraftRow
+                key={t.id}
+                ticket={{
+                  id: t.id,
+                  project: t.project,
+                  title: t.title,
+                  description: t.description,
+                  status: t.status,
+                  jiraIssueKey: t.jiraIssueKey,
+                  syncError: t.syncError,
+                }}
+                approveAction={approveTicket}
+                dismissAction={dismissTicket}
+                restoreAction={restoreTicket}
+              />
+            ))}
+          </div>
+        ) : null}
 
         <div className="grid-table cols-drafts">
           {colHead}

@@ -20,6 +20,7 @@ const status: MnlDevTelemetryStatus = {
   claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
   mcpInstalled: true,
   mcpRegisteredClaude: true,
+  lastClaudeHook: null,
   lastSend: { at: "2026-07-29T09:58:00.000Z", hook: "post-commit", ok: true },
 };
 

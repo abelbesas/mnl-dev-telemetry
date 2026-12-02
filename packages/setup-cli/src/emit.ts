@@ -1,7 +1,7 @@
 import { IngestClient, type IngestEvent } from "@mnl-dev-telemetry/shared";
 import { readCredentials, type Credentials } from "./credentials";
 import { mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
-import { flushSpool, readSpool, writeSpool, type FlushResult } from "./spool";
+import { claimBatch, settleBatch, type FlushResult } from "./spool";
 
 /**
  * The one "send, or spool for next time" path (spec §4.3 item 2). The git hooks,
@@ -56,15 +56,36 @@ export async function emitEvents(
       await client.sendEvents(events);
     });
 
-  const result = await flushSpool({
-    pending: readSpool(paths.spool),
-    fresh,
-    send,
-  });
-  try {
-    writeSpool(paths.spool, result.remaining);
-  } catch {
-    /* disk trouble must never surface to the caller */
+  // Claim → send (outside any lock) → settle. See the concurrency note in spool.ts.
+  const claimed = await claimBatch(paths.spool, fresh);
+  if (claimed.batch.length === 0) {
+    return {
+      loggedIn: true,
+      attempted: 0,
+      sent: true,
+      remaining: [],
+      dropped: 0,
+    };
   }
+  let sent = false;
+  try {
+    await send(claimed.batch);
+    sent = true;
+  } catch {
+    /* offline / API down: settleBatch spools it for next time */
+  }
+  let settled: { remaining: IngestEvent[]; dropped: number };
+  try {
+    settled = await settleBatch(paths.spool, claimed, sent);
+  } catch {
+    // Disk trouble must never surface to the caller.
+    settled = { remaining: sent ? [] : claimed.batch, dropped: 0 };
+  }
+  const result: FlushResult = {
+    attempted: claimed.batch.length,
+    sent,
+    remaining: settled.remaining,
+    dropped: settled.dropped,
+  };
   return { ...result, loggedIn: true };
 }

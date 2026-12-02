@@ -1,11 +1,10 @@
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import { IngestClient } from "@mnl-dev-telemetry/shared";
 import { readCredentials } from "./credentials";
 import { collectContext } from "./git";
 import { buildEvent, type HookName } from "./event";
 import { mnlDevTelemetryPaths } from "./paths";
-import { flushSpool, readSpool, writeSpool } from "./spool";
+import { emitEvents } from "./emit";
 import { runClaudeCodeHook } from "./cc-hook";
 
 /**
@@ -54,23 +53,13 @@ async function main(): Promise<void> {
     }
   })();
 
-  const pending = readSpool(paths.spool);
-
-  const client = new IngestClient({
-    baseUrl: creds.baseUrl,
-    token: creds.token,
+  // Same claim → send → settle path as the Claude hooks and the MCP server, so
+  // concurrent invocations can't lose each other's spooled events.
+  const result = await emitEvents(fresh, {
     timeoutMs: 2000,
+    paths,
+    credentials: creds,
   });
-
-  const result = await flushSpool({
-    pending,
-    fresh,
-    send: async (events) => {
-      await client.sendEvents(events);
-    },
-  });
-
-  writeSpool(paths.spool, result.remaining);
 
   // Small breadcrumb for `status` (best-effort; never fatal).
   try {

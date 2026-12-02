@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { extractIssueKey } from "@mnl-dev-telemetry/shared";
 import type { MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
 import {
+  formatClaudeIntegration,
   formatLastSend,
   formatRelativeTime,
   issueKeyForRepo,
@@ -35,6 +36,7 @@ function activeStatus(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTel
     claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
     mcpInstalled: true,
     mcpRegisteredClaude: true,
+    lastClaudeHook: null,
     lastSend: {
       at: "2026-07-29T09:57:00.000Z",
       hook: "post-commit",
@@ -190,5 +192,54 @@ describe("formatLastSend", () => {
     );
     expect(line).not.toContain("`");
     expect(line).toContain("post-commit");
+  });
+});
+
+describe("formatClaudeIntegration", () => {
+  const base = {
+    claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
+    mcpInstalled: true,
+    mcpRegisteredClaude: true as boolean | null,
+    lastClaudeHook: null,
+  };
+  const fmt = (over: Partial<typeof base> = {}) =>
+    formatClaudeIntegration({ ...base, ...over }, NOW, { markdown: false });
+
+  it("reports a healthy install", () => {
+    expect(fmt().slice(0, 2)).toEqual([
+      "Claude Code hooks: on",
+      "MCP server: registered with Claude Code",
+    ]);
+  });
+  it("says what's wrong when hooks are missing or partial", () => {
+    expect(fmt({ claudeHooks: [] })[0]).toMatch(/off — re-run Enable/);
+    expect(fmt({ claudeHooks: ["Stop"] })[0]).toMatch(/partial \(1\/3\)/);
+  });
+  it("distinguishes not installed / not registered / unknown (no claude CLI)", () => {
+    expect(fmt({ mcpInstalled: false })[1]).toMatch(/not installed/);
+    expect(fmt({ mcpRegisteredClaude: false })[1]).toMatch(/NOT registered/);
+    expect(fmt({ mcpRegisteredClaude: null })[1]).toMatch(/`claude` CLI not on PATH/);
+  });
+  it("shows the last Claude hook, including when it was ignored outside a repo", () => {
+    const at = new Date(NOW.getTime() - 5 * 60_000).toISOString();
+    const sent = formatClaudeIntegration(
+      { ...base, lastClaudeHook: { at, hook: "SessionStart", emitted: "session_start", sent: true, inGitRepo: true } },
+      NOW,
+      { markdown: false },
+    );
+    expect(sent[2]).toBe("Last Claude hook: SessionStart 5 minutes ago, sent session_start");
+    const ignored = formatClaudeIntegration(
+      { ...base, lastClaudeHook: { at, hook: "SessionStart", emitted: null, inGitRepo: false } },
+      NOW,
+      { markdown: false },
+    );
+    expect(ignored[2]).toMatch(/ignored \(not a git repo\)/);
+  });
+  it("nudges to start a session when hooks are on but none has fired yet", () => {
+    expect(fmt()).toEqual([
+      "Claude Code hooks: on",
+      "MCP server: registered with Claude Code",
+      "Last Claude hook: none yet. Start a new Claude Code session",
+    ]);
   });
 });

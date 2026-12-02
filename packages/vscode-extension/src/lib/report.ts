@@ -3,7 +3,12 @@ import {
   HEARTBEAT_INTERVAL_MINUTES,
 } from "@mnl-dev-telemetry/shared";
 import type { MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
-import { formatLastSend, issueKeyForRepo, type RepoContext } from "./presentation";
+import {
+  formatClaudeIntegration,
+  formatLastSend,
+  issueKeyForRepo,
+  type RepoContext,
+} from "./presentation";
 import type { SetupState } from "./state";
 import { normalizeDashboardUrl } from "./urls";
 
@@ -50,6 +55,7 @@ export function statusReportLines(input: {
     `  hooks installed:  ${status.hooks.length ? status.hooks.join(", ") : "(none)"}`,
     `  spooled events:   ${status.spoolCount}`,
     `  ${formatLastSend(status.lastSend, input.now, { markdown: false })}`,
+    ...formatClaudeIntegration(status, input.now, { markdown: false }).map((l) => `  ${l}`),
     `  setting URL:      ${normalizeDashboardUrl(input.dashboardUrl)}`,
     `  heartbeat:        ${
       input.heartbeatRunning

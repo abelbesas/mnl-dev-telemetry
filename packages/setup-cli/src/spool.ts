@@ -92,9 +92,163 @@ export function writeSpool(file: string, events: IngestEvent[]): void {
     return;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
+  // pid-unique temp name: two processes writing at once must not share one.
+  const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(events));
   fs.renameSync(tmp, file);
+}
+
+// --- concurrency: lock + crash-safe claim ---------------------------------
+//
+// Several processes can touch the spool at once now (a git hook, a Claude Code
+// hook, the MCP server). The old read → send → write sequence could lose
+// events: A and B both read `[]`, both fail to send, both write their own event,
+// and whoever writes last wins. So:
+//
+//  1. `claimBatch` — under a very short lock — takes the pending events plus the
+//     fresh ones, parks the whole batch in a per-process `spool-inflight-*` file
+//     and empties the spool.
+//  2. The network send happens OUTSIDE the lock, so no hook ever waits on
+//     another's request.
+//  3. `settleBatch` — under the lock again — deletes the inflight file on
+//     success, or merges the batch back into whatever the spool now contains.
+//  4. If a process dies mid-send, its inflight file is recovered by the next
+//     claim once it is stale, so nothing is lost.
+//
+// The lock is a `mkdir` (atomic everywhere) with a bounded wait; if it cannot be
+// had in time we proceed without it rather than block a commit.
+
+const LOCK_WAIT_MS = 300;
+const LOCK_STALE_MS = 10_000;
+const INFLIGHT_STALE_MS = 30_000;
+const INFLIGHT_RE = /^spool-inflight-.*\.json$/;
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Run `fn` (synchronous, microseconds long) while holding the spool lock. */
+export async function withSpoolLock<T>(spoolFile: string, fn: () => T): Promise<T> {
+  const lock = `${spoolFile}.lock`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  let held = false;
+  try {
+    fs.mkdirSync(path.dirname(lock), { recursive: true });
+  } catch {
+    /* fall through; the unlocked path below still works */
+  }
+  for (;;) {
+    try {
+      fs.mkdirSync(lock);
+      held = true;
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") break;
+      try {
+        // A lock older than any plausible critical section is a crashed holder's.
+        if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS) {
+          fs.rmdirSync(lock);
+          continue;
+        }
+      } catch {
+        continue; // vanished between EEXIST and stat: just retry
+      }
+      if (Date.now() >= deadline) break;
+      await sleep(10 + Math.random() * 20);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    if (held) {
+      try {
+        fs.rmdirSync(lock);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+/** Concatenate in order, drop duplicate `event_uuid`s, keep the newest `cap`. */
+export function mergeEvents(
+  older: IngestEvent[],
+  newer: IngestEvent[],
+  cap = SPOOL_CAP,
+): { events: IngestEvent[]; dropped: number } {
+  const seen = new Set<string>();
+  const all: IngestEvent[] = [];
+  for (const e of [...older, ...newer]) {
+    if (seen.has(e.event_uuid)) continue;
+    seen.add(e.event_uuid);
+    all.push(e);
+  }
+  const events = all.length > cap ? all.slice(all.length - cap) : all;
+  return { events, dropped: all.length - events.length };
+}
+
+export interface ClaimedBatch {
+  batch: IngestEvent[];
+  /** Parking file for the batch while it is in flight (null when empty). */
+  inflight: string | null;
+}
+
+export async function claimBatch(
+  spoolFile: string,
+  fresh: IngestEvent[],
+  now: number = Date.now(),
+): Promise<ClaimedBatch> {
+  return withSpoolLock(spoolFile, () => {
+    const dir = path.dirname(spoolFile);
+    let pending = readSpool(spoolFile);
+
+    // Recover batches orphaned by a process that died mid-send.
+    let names: string[] = [];
+    try {
+      names = fs.readdirSync(dir).filter((f) => INFLIGHT_RE.test(f));
+    } catch {
+      /* no dir yet */
+    }
+    for (const name of names) {
+      const file = path.join(dir, name);
+      try {
+        if (now - fs.statSync(file).mtimeMs > INFLIGHT_STALE_MS) {
+          pending = mergeEvents(readSpool(file), pending).events;
+          fs.rmSync(file, { force: true });
+        }
+      } catch {
+        /* another process got there first */
+      }
+    }
+
+    const { events: batch } = mergeEvents(pending, fresh);
+    if (batch.length === 0) return { batch, inflight: null };
+
+    const inflight = path.join(dir, `spool-inflight-${process.pid}-${now}.json`);
+    writeSpool(inflight, batch);
+    writeSpool(spoolFile, []);
+    return { batch, inflight };
+  });
+}
+
+/** Finish a claimed batch: drop it if sent, otherwise merge it back in order. */
+export async function settleBatch(
+  spoolFile: string,
+  claimed: ClaimedBatch,
+  sent: boolean,
+): Promise<{ remaining: IngestEvent[]; dropped: number }> {
+  return withSpoolLock(spoolFile, () => {
+    let remaining: IngestEvent[] = [];
+    let dropped = 0;
+    if (!sent && claimed.batch.length > 0) {
+      const merged = mergeEvents(claimed.batch, readSpool(spoolFile));
+      remaining = merged.events;
+      dropped = merged.dropped;
+      writeSpool(spoolFile, remaining);
+    } else {
+      remaining = readSpool(spoolFile);
+    }
+    if (claimed.inflight) fs.rmSync(claimed.inflight, { force: true });
+    return { remaining, dropped };
+  });
 }
 
 // Guard the invariant that a full spool plus one fresh event fits in a batch.

@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { taskSessions, users, worklogDrafts } from "@/db/schema";
+import { events, taskSessions, users, worklogDrafts } from "@/db/schema";
 import {
   canRollupOverwrite,
   draftMatches,
   rollupSessions,
+  type RollupNote,
   type RollupSession,
 } from "./rollup";
 
@@ -55,7 +56,41 @@ export async function runRollup(
       .from(taskSessions)
       .where(eq(taskSessions.userId, user.id));
 
-    const candidates = rollupSessions(sessionRows as RollupSession[], user.tz);
+    // `log_context` summaries ride on `tool_call` events from the MCP server.
+    const noteRows = await db
+      .select({
+        id: events.id,
+        issueKey: events.issueKey,
+        ts: events.ts,
+        metadata: events.metadata,
+      })
+      .from(events)
+      .where(
+        and(
+          eq(events.userId, user.id),
+          eq(events.type, "tool_call"),
+          eq(events.source, "mcp"),
+          isNotNull(events.issueKey),
+        ),
+      );
+    const notes: RollupNote[] = [];
+    for (const row of noteRows) {
+      const meta = row.metadata as { tool?: unknown; summary?: unknown } | null;
+      if (meta?.tool === "log_context" && typeof meta.summary === "string") {
+        notes.push({
+          id: row.id,
+          issueKey: row.issueKey as string,
+          ts: row.ts,
+          summary: meta.summary,
+        });
+      }
+    }
+
+    const candidates = rollupSessions(
+      sessionRows as RollupSession[],
+      user.tz,
+      notes,
+    );
     if (candidates.length === 0) continue;
 
     const existing = await db

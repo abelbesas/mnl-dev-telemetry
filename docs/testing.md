@@ -265,6 +265,20 @@ expect at most one heartbeat per 5 minutes, not one per turn; `/clear` and
 `/resume` also fire `SessionEnd`/`SessionStart`, so a `session_end` does not
 always mean the dev stopped working.
 
+### Phase 3 follow-ups — what to check
+
+Prereq: `pnpm db:migrate` with the **direct** Neon URL (applies `0007`).
+
+| # | Do | Expect |
+|---|---|---|
+| F1 | `node packages/setup-cli/dist/cli.js status` after any Claude session | A `last claude hook:` line showing `stdin NB keys=[…]`. If `source` is missing from the keys, the Mac app doesn't send it (harmless) |
+| F2 | In a Claude session ask: "log context: finished the export retry work", then wait for the nightly rollup (or open `/drafts`, which re-runs it) | That ticket's draft description ends with `Notes: finished the export retry work` |
+| F3 | Ask Claude: "draft a ticket in project ABC titled 'Follow up retry'" | `/drafts` shows a "New ticket from your agent" row |
+| F4 | Click **Approve & create** (Jira linked) | Row shows `✓ ABC-123`; the ticket exists in Jira, created as you, labelled `mnl-dev-telemetry` |
+| F5 | Click **Approve & create** with Jira unlinked | Row shows `create failed` with the reason; **Retry** works after linking |
+| F6 | **Dismiss** a ticket, then **Restore** | Returns to drafts; nothing was ever sent to Jira |
+| F7 | Hover the extension's status bar item | Tooltip lists Claude Code hooks, MCP server, last Claude hook |
+
 ---
 
 ## Notes

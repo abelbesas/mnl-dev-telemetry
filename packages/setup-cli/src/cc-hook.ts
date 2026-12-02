@@ -50,17 +50,22 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
   const hook = name as CcHookEvent;
 
   const paths = mnlDevTelemetryPaths();
-  const input = parseCcHookInput(await readStdin(STDIN_BUDGET_MS));
+  const rawStdin = await readStdin(STDIN_BUDGET_MS);
+  const input = parseCcHookInput(rawStdin);
   const ctx = repoContext(input.cwd);
   const ts = new Date().toISOString();
 
-  const marker = `${paths.home}/cc-last-heartbeat`;
+  const marker = paths.ccLastHeartbeat;
+  let result: Awaited<ReturnType<typeof emitEvents>> | null = null;
   const event = buildCcEvent(hook, input, ctx, {
     uuid: randomUUID(),
     ts,
     lastHeartbeatAt: hook === "Stop" ? readHeartbeatMarker(marker) : null,
   });
-  if (!event) return;
+  if (!event) {
+    writeBreadcrumb(paths.ccLastHook, { hook, ts, rawStdin, input, ctx, emitted: null, result: null });
+    return;
+  }
 
   if (event.type === "heartbeat") {
     try {
@@ -70,5 +75,60 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
     }
   }
 
-  await emitEvents([event], { timeoutMs: NETWORK_BUDGET_MS });
+  result = await emitEvents([event], { timeoutMs: NETWORK_BUDGET_MS });
+  writeBreadcrumb(paths.ccLastHook, {
+    hook,
+    ts,
+    rawStdin,
+    input,
+    ctx,
+    emitted: event.type,
+    result,
+  });
+}
+
+/**
+ * `status` shows what the last Claude Code hook actually received, so "the hook
+ * fired but fields are missing" is diagnosable without guessing. PRIVACY: only
+ * structure is stored — the top-level JSON key NAMES and a byte count — never a
+ * value, a path, or any stdin text.
+ */
+function writeBreadcrumb(
+  file: string,
+  d: {
+    hook: string;
+    ts: string;
+    rawStdin: string;
+    input: { cwd?: string; source?: string; reason?: string };
+    ctx: { repo: string | null; branch: string | null };
+    emitted: string | null;
+    result: { sent: boolean; remaining: unknown[] } | null;
+  },
+): void {
+  let keys: string[] = [];
+  try {
+    const v = JSON.parse(d.rawStdin) as unknown;
+    if (v && typeof v === "object") keys = Object.keys(v as object).sort();
+  } catch {
+    /* empty or not JSON: keys stays [] */
+  }
+  try {
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        at: d.ts,
+        hook: d.hook,
+        stdinBytes: Buffer.byteLength(d.rawStdin),
+        stdinKeys: keys,
+        hadCwd: Boolean(d.input.cwd),
+        hadSourceOrReason: Boolean(d.input.source ?? d.input.reason),
+        inGitRepo: Boolean(d.ctx.repo),
+        emitted: d.emitted,
+        sent: d.result?.sent ?? null,
+        spooled: d.result?.remaining.length ?? null,
+      }),
+    );
+  } catch {
+    /* best effort */
+  }
 }

@@ -3,8 +3,11 @@ import {
   buildDraftDescription,
   canRollupOverwrite,
   draftMatches,
+  formatNotes,
   localDateKey,
+  MAX_NOTES_CHARS,
   rollupSessions,
+  type RollupNote,
   type RollupSession,
 } from "../src/lib/rollup";
 import {
@@ -270,5 +273,58 @@ describe("sync tag", () => {
     );
     expect(stripSyncTag(buildSyncTag(DRAFT_ID))).toBe("");
     expect(stripSyncTag(null)).toBe("");
+  });
+});
+
+describe("log_context notes in draft descriptions", () => {
+  const note = (summary: string, over: Partial<RollupNote> = {}): RollupNote => ({
+    issueKey: "WEB-101",
+    ts: new Date("2026-08-05T03:00:00Z"), // 11:00 Manila, same day as session()
+    summary,
+    ...over,
+  });
+
+  it("appends the day's notes, oldest first, to the matching draft", () => {
+    const [d] = rollupSessions(
+      [session({ aiAssisted: true, aiTool: "Claude Code" })],
+      MANILA,
+      [
+        note("Added retry handling", { ts: new Date("2026-08-05T04:00:00Z") }),
+        note("Wrote the export tests", { ts: new Date("2026-08-05T03:00:00Z") }),
+      ],
+    );
+    expect(d!.description).toBe(
+      "WEB-101 — 1 session, AI-assisted (Claude Code). Notes: Wrote the export tests; Added retry handling",
+    );
+  });
+
+  it("ignores notes for another ticket, another day, or a ticket with no session", () => {
+    const [d] = rollupSessions([session()], MANILA, [
+      note("other ticket", { issueKey: "API-7" }),
+      note("next day", { ts: new Date("2026-08-06T03:00:00Z") }),
+    ]);
+    expect(d!.description).toBe("WEB-101 — 1 session");
+  });
+
+  it("is unchanged when there are no notes (existing descriptions stay stable)", () => {
+    expect(rollupSessions([session()], MANILA)[0]!.description).toBe(
+      rollupSessions([session()], MANILA, [])[0]!.description,
+    );
+  });
+
+  it("dedupes repeats, keeps the most recent five, and bounds the length", () => {
+    const text = formatNotes(["a", "A.", "b", "c", "d", "e", "f", "g"]);
+    expect(text).toBe("Notes: c; d; e; f; g");
+    const long = formatNotes(["x".repeat(550), "y".repeat(550)]);
+    expect(long.length).toBeLessThanOrEqual("Notes: ".length + MAX_NOTES_CHARS);
+    expect(long.endsWith("…")).toBe(true);
+  });
+
+  it("is deterministic regardless of input order (re-runs change nothing)", () => {
+    const a = note("first", { ts: new Date("2026-08-05T03:00:00Z"), id: "1" });
+    const b = note("second", { ts: new Date("2026-08-05T03:00:00Z"), id: "2" });
+    expect(rollupSessions([session()], MANILA, [a, b])[0]!.description).toBe(
+      rollupSessions([session()], MANILA, [b, a])[0]!.description,
+    );
   });
 });

@@ -27,6 +27,7 @@ function status(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTelemetry
     claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
     mcpInstalled: true,
     mcpRegisteredClaude: true,
+    lastClaudeHook: null,
     lastSend: null,
     ...overrides,
   };
