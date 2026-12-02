@@ -46,6 +46,39 @@ remote VM with none of this installed).
   which means the Mac app's hook input may omit `source`; `status` now shows
   exactly which keys arrive.
 
+## Post-merge live check (2026-12-02) — one real bug found and fixed
+
+`status` showed 25 spooled events and a failed send. Replaying the spool returned
+`inserted: 0, skipped: 27`: **every event had already been delivered.** Cause:
+
+- The Vercel function ran in **iad1 (Washington)** while Neon is in **Singapore**
+  (`x-vercel-id: sin1::iad1`), so each authenticated request took **~2.5–2.75 s**.
+- Every client budget I had set was shorter (git hooks 2 s, Claude hooks 1.2 s,
+  MCP 2 s), so each send was abandoned client-side while the server still
+  finished it. Idempotency made it harmless to data, but the spool never emptied,
+  every hook re-sent the whole backlog, and the Claude `SessionStart`/`Stop` hooks
+  blocked a turn for ~1.2 s each.
+
+Fix: hooks and MCP tools are now **spool-first**. They write the event locally
+(`enqueueEvents`) and start a detached `agent.js flush` (`spawnBackgroundFlush`,
+15 s budget) — a hook returns in ~100 ms regardless of server speed (measured
+against a 3 s fake server). The git hook agent's budget is also 15 s (it was
+already backgrounded by its shell script). MCP tool results now say "syncing in
+the background".
+
+**Infra:** the dashboard's functions are now pinned next to the DB with
+`"regions": ["sin1"]` in `apps/dashboard/vercel.json`. Expected effect: request
+time drops from ~2.7 s to a few hundred ms, and every page that queries Neon
+speeds up. **Takes effect on the next deploy; not yet measured.** To confirm after
+deploying, `curl -s -D - -o /dev/null -X POST -H "content-type: application/json"
+-d '{"events":[]}' https://<your-app>.vercel.app/api/ingest/events | grep -i
+x-vercel-id` should show `sin1::sin1` instead of `sin1::iad1`. If the region ever
+needs to change, it must move together with the Neon region.
+
+Verified in the same pass, against the real migrated database: `get_my_tasks`
+returns only the caller's current-day data (production route answered), all
+ticket-draft gate tests, and the `log_context` → draft-description rollup query.
+
 ## Decisions worth knowing
 
 | Decision | Why |
@@ -89,16 +122,12 @@ remote VM with none of this installed).
 tools register and appear in a session.
 
 **Not verified — do these before relying on it**
-1. **Migrations `0006` is applied; `0007` is NOT.** Until `pnpm db:migrate` runs
-   (use the direct Neon URL), the ticket Approve/Dismiss/Retry flow and the
-   DB-backed tests in `apps/dashboard/test/tickets.test.ts` /
-   `agent-api.test.ts` can't run (they skip). The Drafts page degrades safely: the
-   tickets section just hides if its query fails.
+1. ~~Migrations 0006/0007~~ — both applied; the DB-backed tests
+   (`tickets`, `agent-api`, `rollup-notes-db`, `drafts-db`) now run and pass.
 2. **Live Jira ticket creation** — `POST /rest/api/3/issue` with the dev's OAuth
    token has never been exercised (needs a connected Jira). Failures are stored on
    the row and retryable, but the happy path against real Atlassian is unproven.
-3. **DB runner for `log_context` notes** (`rollup-run.ts`) — the pure rollup is
-   unit-tested; the query that feeds it has not run against a database.
+3. ~~DB runner for `log_context` notes~~ — covered by `rollup-notes-db.test.ts`.
 4. **`session_end` on the Mac app** — whether/when it fires for a chat you leave
    open is unobserved. The tracker doesn't depend on it (45-minute gap closes
    sessions; end time = last event).

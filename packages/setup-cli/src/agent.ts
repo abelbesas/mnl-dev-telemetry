@@ -4,7 +4,7 @@ import { readCredentials } from "./credentials";
 import { collectContext } from "./git";
 import { buildEvent, type HookName } from "./event";
 import { mnlDevTelemetryPaths } from "./paths";
-import { emitEvents } from "./emit";
+import { emitEvents, FLUSH_TIMEOUT_MS, flushPending } from "./emit";
 import { runClaudeCodeHook } from "./cc-hook";
 
 /**
@@ -26,6 +26,12 @@ const VALID_HOOKS: readonly HookName[] = [
 ];
 
 async function main(): Promise<void> {
+  // `node agent.js flush` — deliver the spool; spawned detached by the hooks.
+  if (process.argv[2] === "flush") {
+    await flushPending();
+    return;
+  }
+
   // `node agent.js cc <SessionStart|SessionEnd|Stop>` — a Claude Code hook.
   if (process.argv[2] === "cc") {
     await runClaudeCodeHook(process.argv[3]);
@@ -56,7 +62,9 @@ async function main(): Promise<void> {
   // Same claim → send → settle path as the Claude hooks and the MCP server, so
   // concurrent invocations can't lose each other's spooled events.
   const result = await emitEvents(fresh, {
-    timeoutMs: 2000,
+    // The git hook script already backgrounds this process, so waiting longer
+    // costs a commit nothing — and the API takes ~2.5s from far regions.
+    timeoutMs: FLUSH_TIMEOUT_MS,
     paths,
     credentials: creds,
   });

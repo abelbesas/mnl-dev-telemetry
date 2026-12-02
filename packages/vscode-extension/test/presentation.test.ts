@@ -223,11 +223,11 @@ describe("formatClaudeIntegration", () => {
   it("shows the last Claude hook, including when it was ignored outside a repo", () => {
     const at = new Date(NOW.getTime() - 5 * 60_000).toISOString();
     const sent = formatClaudeIntegration(
-      { ...base, lastClaudeHook: { at, hook: "SessionStart", emitted: "session_start", sent: true, inGitRepo: true } },
+      { ...base, lastClaudeHook: { at, hook: "SessionStart", emitted: "session_start", queued: "flushing", inGitRepo: true } },
       NOW,
       { markdown: false },
     );
-    expect(sent[2]).toBe("Last Claude hook: SessionStart 5 minutes ago, sent session_start");
+    expect(sent[2]).toBe("Last Claude hook: SessionStart 5 minutes ago, recorded session_start");
     const ignored = formatClaudeIntegration(
       { ...base, lastClaudeHook: { at, hook: "SessionStart", emitted: null, inGitRepo: false } },
       NOW,

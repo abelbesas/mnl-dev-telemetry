@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { IngestClient } from "@mnl-dev-telemetry/shared";
 import {
-  emitEvents,
+  enqueueEvents,
+  flushPending,
   mnlDevTelemetryPaths,
   readCredentials,
   repoContext,
+  spawnBackgroundFlush,
 } from "@mnl-dev-telemetry/setup";
 import { createServer, type McpDeps } from "./server";
 
@@ -19,14 +21,20 @@ import { createServer, type McpDeps } from "./server";
 const paths = mnlDevTelemetryPaths();
 
 const deps: McpDeps = {
+  // Spool-first, like the hooks: the dashboard can take 2-3s to answer, and a
+  // tool call that waits on it makes Claude stall. The event is durable the
+  // moment it's spooled; a detached `agent.js flush` delivers it.
   emit: async (events) => {
-    const r = await emitEvents(events, { timeoutMs: 2000, paths });
-    return { loggedIn: r.loggedIn, sent: r.sent };
+    const { loggedIn } = await enqueueEvents(events, { paths });
+    if (loggedIn && !spawnBackgroundFlush(paths)) {
+      await flushPending({ paths }); // agent not installed: deliver in-process
+    }
+    return { loggedIn, sent: false };
   },
   client: () => {
     const creds = readCredentials(paths.credentials);
     return creds
-      ? new IngestClient({ baseUrl: creds.baseUrl, token: creds.token, timeoutMs: 5000 })
+      ? new IngestClient({ baseUrl: creds.baseUrl, token: creds.token, timeoutMs: 15_000 })
       : null;
   },
   repoContext: () => repoContext(process.cwd()),

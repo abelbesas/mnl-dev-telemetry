@@ -209,8 +209,8 @@ export interface ClaudeHookBreadcrumb {
   hadSourceOrReason?: boolean;
   inGitRepo?: boolean;
   emitted?: string | null;
-  sent?: boolean | null;
-  spooled?: number | null;
+  /** "flushing" = detached sender started; "spooled" = left for the next hook. */
+  queued?: "flushing" | "spooled" | null;
 }
 
 /**
@@ -302,7 +302,9 @@ export function runStatus(): void {
       "  last claude hook:",
       `${h.hook ?? "?"} at ${h.at ?? "?"} · stdin ${h.stdinBytes ?? 0}B keys=[${(h.stdinKeys ?? []).join(",")}]`,
       `· ${h.inGitRepo ? "git repo" : "not a git repo (ignored)"}`,
-      h.emitted ? `· sent ${h.emitted}${h.sent === false ? " (spooled)" : ""}` : "· nothing sent",
+      h.emitted
+        ? `· recorded ${h.emitted}${h.queued === "spooled" ? " (will send with the next hook)" : ""}`
+        : "· nothing recorded",
     );
   } else {
     console.log("  last claude hook: (none yet — start a new Claude Code session)");

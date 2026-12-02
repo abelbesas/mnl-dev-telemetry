@@ -87,11 +87,9 @@ export function createServer(deps: McpDeps): McpServer {
   const emitOne = async (event: IngestEvent, done: string): Promise<ToolResult> => {
     const r = await deps.emit([event]);
     if (!r.loggedIn) return fail(NOT_LOGGED_IN);
-    return ok(
-      r.sent
-        ? done
-        : `${done} (queued locally; it will sync when the dashboard is reachable)`,
-    );
+    // `sent: false` is the normal case now: events are recorded locally and a
+    // background process delivers them (retrying if the dashboard is down).
+    return ok(r.sent ? done : `${done} (syncing in the background)`);
   };
 
   server.registerTool(
