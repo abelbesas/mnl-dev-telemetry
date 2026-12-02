@@ -1,6 +1,7 @@
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { auth, isDevLoginEnabled, isGoogleEnabled, signIn } from "@/auth";
+import { Logo } from "@/components/Logo";
 
 export const runtime = "nodejs";
 
@@ -44,10 +45,7 @@ export default async function LoginPage({
   return (
     <div className="auth-wrap">
       <div className="auth-card">
-        <picture>
-          <source srcSet="/logo.webp" type="image/webp" />
-          <img src="/logo.png" width={36} height={36} alt="" />
-        </picture>
+        <Logo height={52} className="auth-logo" />
         <h1>Sign in to MnlDevTelemetry</h1>
         <p className="muted" style={{ margin: "0 0 16px" }}>
           See your timeline and time drafts.
