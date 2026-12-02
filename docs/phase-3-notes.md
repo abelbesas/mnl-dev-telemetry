@@ -79,6 +79,45 @@ Verified in the same pass, against the real migrated database: `get_my_tasks`
 returns only the caller's current-day data (production route answered), all
 ticket-draft gate tests, and the `log_context` → draft-description rollup query.
 
+## Why `task_start` wasn't being called (found 2026-12-02) and the fix
+
+A fresh chat on `main` opened with `MNLDT-13 remove the text …`. The database got
+hook events only — no `mcp` rows — so everything landed in the no-ticket bucket.
+
+Cause: Claude Code **defers MCP tools** (only names + server instructions load;
+Claude must search for a tool before calling it). For a one-line request Claude
+never did. Server `instructions` alone are a weak nudge. The hooks can't help
+because they only know the branch (and, by design, never read prompts).
+
+Fix (no prompt parsing, no key-format convention):
+1. Register with **`alwaysLoad: true`** via `claude mcp add-json` (verified against
+   real Claude Code 2.1.334 in a sandbox HOME: entry stored with `alwaysLoad`, status
+   ✔ Connected, re-install idempotent, uninstall clean) and flag the three core
+   tools with `_meta: {"anthropic/alwaysLoad": true}`.
+2. **`SessionStart` injects standing guidance** (`additionalContext`) telling Claude
+   to call `task_start` when it identifies a ticket (from what the user says or
+   implies, the branch, or `get_my_tasks`), `task_stop` on a switch, and
+   `log_context` at milestones — with the branch name included. Re-injected after
+   `compact`. Skipped outside git repos / when logged out.
+
+3. **The stitcher now honours the declaration** (`applyDeclaredTasks`). Even when
+   Claude does call `task_start`, the hook events that follow (heartbeats,
+   `session_end`) only know the branch, so on `main` they carry no key; without this
+   step they would have stayed in the no-ticket bucket and the `task_start` would
+   have sat alone. Per repo+branch the declared key now applies to following
+   events until `task_stop`, another `task_start`, or a gap over 45 min, and beats
+   the branch-derived key. 8 unit tests; deterministic on re-stitch.
+
+Honest limit: this makes the calls far more likely, **not guaranteed**. It is still
+Claude's judgment. If real usage shows misses, the remaining options are
+convention-based (e.g. a hook that reads a key at the start of the prompt), which
+was deliberately not built.
+
+Open questions to confirm in the Mac app: that `additionalContext` from a
+`SessionStart` hook reaches the model there (docs say hooks fire in the Desktop
+app but don't spell out context-injection parity), and that `alwaysLoad` tools
+appear without a search step. Test F8 in `docs/testing.md` checks both.
+
 ## Decisions worth knowing
 
 | Decision | Why |
@@ -89,7 +128,7 @@ ticket-draft gate tests, and the `log_context` → draft-description rollup quer
 | Hooks are `command` hooks calling the existing `agent.js` | `SessionStart` doesn't allow `http` hooks; reuses the spool-first path. |
 | `Stop` → throttled heartbeat, **not** a session end | `Stop` fires every turn. The original brief paired it with `SessionEnd` incorrectly. |
 | No `PostToolUse` hook | A process spawn per tool call; the per-turn heartbeat is enough to hold the 45-min gap. |
-| MCP registered via `claude mcp add --scope user`, not by editing `~/.claude.json` | The docs say Claude Code owns that file. Fallback: print the command. Cursor's `~/.cursor/mcp.json` is merged directly. |
+| MCP registered via `claude mcp add-json --scope user` (with `alwaysLoad`), not by editing `~/.claude.json` | The docs say Claude Code owns that file. Fallback: print the command. Cursor's `~/.cursor/mcp.json` is merged directly. |
 | One send path (`emit.ts`) for git hooks' siblings, cc hooks and MCP | Spool/timeout/idempotency semantics live in one place. |
 | OpenTelemetry export not used | Targets OTLP not our API, carries `user.email` by default, opt-in flags export prompts. Phase 8 candidate behind a filtering collector. |
 

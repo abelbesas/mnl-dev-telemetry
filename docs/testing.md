@@ -278,6 +278,7 @@ Prereq: `pnpm db:migrate` with the **direct** Neon URL (applies `0007`).
 | F5 | Click **Approve & create** with Jira unlinked | Row shows `create failed` with the reason; **Retry** works after linking |
 | F6 | **Dismiss** a ticket, then **Restore** | Returns to drafts; nothing was ever sent to Jira |
 | F7 | Hover the extension's status bar item | Tooltip lists Claude Code hooks, MCP server, last Claude hook |
+| F8 | After re-running `install` and starting a **new** chat on `main` (no ticket in the branch), open with a message that names a ticket, e.g. "MNLDT-13 tweak the timesheet copy" | A `task_start` / `mcp` row with `issue_key = MNLDT-13`, and the timeline/Drafts show a session on **MNLDT-13** covering the chat from the `task_start` onward (the stitcher applies the declared key to the keyless heartbeats/`session_end` that follow; the raw rows themselves stay keyless because hooks only see the branch). If there is no `mcp` row: ask the chat "what MnlDevTelemetry tools and instructions do you have?" — it should list `task_start` etc. and quote the tracking notice. If it can't, injection or `alwaysLoad` isn't reaching the model in the Mac app, and `status` (`last claude hook`) plus `claude mcp get mnl-dev-telemetry` (look for `alwaysLoad`) tell us which |
 
 ---
 

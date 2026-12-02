@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDeclaredTasks,
   clampedSecondsForSpan,
   friendlyAiTool,
   stitchUserEvents,
@@ -264,5 +265,114 @@ describe("stitchUserEvents — determinism", () => {
     const a = stitchUserEvents(base, MANILA);
     const b = stitchUserEvents(shuffled, MANILA);
     expect(b).toEqual(a);
+  });
+});
+
+describe("declared tasks (MCP task_start / task_stop)", () => {
+  // Hook events on `main`: they only know the branch, so they carry no ticket.
+  type Over = Omit<Partial<StitchEvent>, "ts">;
+  const hook = (ts: string, type: StitchEvent["type"] = "heartbeat", over: Over = {}) =>
+    ev({ ts, type, source: "cc_hook", issueKey: null, branch: "main", ...over });
+  const start = (ts: string, key: string, over: Over = {}) =>
+    ev({ ts, type: "task_start", source: "mcp", issueKey: key, branch: "main", ...over });
+  const stop = (ts: string, over: Over = {}) =>
+    ev({ ts, type: "task_stop", source: "mcp", issueKey: null, branch: "main", ...over });
+
+  it("puts a whole chat on the declared ticket even though the hooks only saw `main`", () => {
+    const sessions = stitchUserEvents(
+      [
+        hook("2026-07-27T02:00:00Z", "session_start"),
+        start("2026-07-27T02:01:00Z", "MNLDT-13"),
+        hook("2026-07-27T02:10:00Z"),
+        hook("2026-07-27T02:25:00Z"),
+        hook("2026-07-27T02:30:00Z", "session_end"),
+      ],
+      MANILA,
+    );
+    // The session_start came BEFORE the declaration, so it stays unkeyed; the
+    // declared work after it is one session on MNLDT-13.
+    const declared = sessions.find((s) => s.issueKey === "MNLDT-13")!;
+    expect(declared.rawSeconds).toBe(29 * 60); // 02:01 → 02:30
+    expect(declared.eventCount).toBe(4);
+    expect(declared.aiAssisted).toBe(true);
+  });
+
+  it("leaves hook events unkeyed when nothing was declared (no regression)", () => {
+    const sessions = stitchUserEvents(
+      [hook("2026-07-27T02:00:00Z", "session_start"), hook("2026-07-27T02:20:00Z")],
+      MANILA,
+    );
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.issueKey).toBeNull();
+  });
+
+  it("a declaration beats the branch-derived key, until task_stop", () => {
+    const onBranch = (ts: string, type: StitchEvent["type"] = "heartbeat") =>
+      hook(ts, type, { issueKey: "DEV-1", branch: "feature/DEV-1" });
+    const sessions = stitchUserEvents(
+      [
+        onBranch("2026-07-27T02:00:00Z"),
+        start("2026-07-27T02:05:00Z", "DEV-2", { branch: "feature/DEV-1" }),
+        onBranch("2026-07-27T02:15:00Z"),
+        stop("2026-07-27T02:25:00Z", { branch: "feature/DEV-1" }),
+        onBranch("2026-07-27T02:35:00Z"),
+      ],
+      MANILA,
+    );
+    const byKey = Object.fromEntries(sessions.map((s) => [s.issueKey, s]));
+    expect(byKey["DEV-2"]!.rawSeconds).toBe(20 * 60); // 02:05 → 02:25, stop included
+    expect(byKey["DEV-1"]!.eventCount).toBe(2); // before the declaration and after the stop
+  });
+
+  it("a new task_start switches the active ticket", () => {
+    const out = applyDeclaredTasks([
+      start("2026-07-27T02:00:00Z", "A-1"),
+      hook("2026-07-27T02:10:00Z"),
+      start("2026-07-27T02:20:00Z", "B-2"),
+      hook("2026-07-27T02:30:00Z"),
+    ]);
+    expect(out.map((e) => e.issueKey)).toEqual(["A-1", "A-1", "B-2", "B-2"]);
+  });
+
+  it("a stale declaration never claims later work (gap expiry)", () => {
+    const out = applyDeclaredTasks([
+      start("2026-07-27T02:00:00Z", "A-1"),
+      hook("2026-07-27T02:10:00Z"), // within the gap: claimed
+      hook("2026-07-27T04:00:00Z"), // 110 min later: not claimed
+    ]);
+    expect(out.map((e) => e.issueKey)).toEqual(["A-1", "A-1", null]);
+  });
+
+  it("activity keeps a declaration alive across what would otherwise be a gap", () => {
+    // 40-minute steps: each is inside the 45-min gap of the PREVIOUS event.
+    const out = applyDeclaredTasks([
+      start("2026-07-27T02:00:00Z", "A-1"),
+      hook("2026-07-27T02:40:00Z"),
+      hook("2026-07-27T03:20:00Z"),
+    ]);
+    expect(out.map((e) => e.issueKey)).toEqual(["A-1", "A-1", "A-1"]);
+  });
+
+  it("does not leak across repos or branches", () => {
+    const out = applyDeclaredTasks([
+      start("2026-07-27T02:00:00Z", "A-1"),
+      hook("2026-07-27T02:05:00Z", "heartbeat", { repo: "other" }),
+      hook("2026-07-27T02:06:00Z", "heartbeat", { branch: "dev" }),
+      hook("2026-07-27T02:07:00Z"),
+    ]);
+    expect(out.map((e) => e.issueKey)).toEqual(["A-1", null, null, "A-1"]);
+  });
+
+  it("is deterministic regardless of input order and never mutates its input", () => {
+    const input = [
+      hook("2026-07-27T02:10:00Z"),
+      start("2026-07-27T02:00:00Z", "A-1"),
+      hook("2026-07-27T02:20:00Z"),
+    ];
+    const snapshot = input.map((e) => e.issueKey);
+    const forward = stitchUserEvents(input, MANILA);
+    const reversed = stitchUserEvents([...input].reverse(), MANILA);
+    expect(reversed).toEqual(forward);
+    expect(input.map((e) => e.issueKey)).toEqual(snapshot);
   });
 });

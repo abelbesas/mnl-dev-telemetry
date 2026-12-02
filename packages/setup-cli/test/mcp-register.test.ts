@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   MCP_SERVER_NAME,
   claudeAddCommand,
+  mcpServerJson,
   registerWithCursor,
   unregisterFromCursor,
 } from "../src/mcp-register";
@@ -39,10 +40,21 @@ describe("cursor registration", () => {
   });
 });
 
-describe("claude command hint", () => {
-  it("uses the documented user-scope stdio form with the -- separator", () => {
+describe("claude registration", () => {
+  it("always loads the tools (otherwise Claude must search for them and in practice skips it)", () => {
+    expect(JSON.parse(mcpServerJson("/p/mcp.mjs"))).toEqual({
+      type: "stdio",
+      command: "node",
+      args: ["/p/mcp.mjs"],
+      alwaysLoad: true,
+    });
+  });
+  it("prints a copy-pasteable add-json command for the manual fallback", () => {
     expect(claudeAddCommand("/p/mcp.mjs")).toBe(
-      `claude mcp add --scope user --transport stdio ${MCP_SERVER_NAME} -- node "/p/mcp.mjs"`,
+      `claude mcp add-json --scope user ${MCP_SERVER_NAME} '{"type":"stdio","command":"node","args":["/p/mcp.mjs"],"alwaysLoad":true}'`,
     );
+  });
+  it("survives a single quote in the path when quoted for the shell", () => {
+    expect(claudeAddCommand("/Users/o'neil/mcp.mjs")).toContain("o'\\''neil");
   });
 });

@@ -35,7 +35,7 @@ describe("mergeClaudeHooks", () => {
     expect(hooks.Stop).toHaveLength(2);
     expect(hooks.Stop![0]!.hooks[0]!.command).toBe("notify-send done");
     expect(hooks.Stop![1]!.hooks[0]!.command).toBe(hookCommand(AGENT, "Stop"));
-    expect(hooks.SessionStart![0]!.matcher).toBe("startup|resume|clear|fork");
+    expect(hooks.SessionStart![0]!.matcher).toBe("startup|resume|clear|fork|compact");
     expect(hooks.SessionEnd![0]!.hooks[0]!.timeout).toBeGreaterThan(1.5);
     expect(installedClaudeHooks(settings)).toEqual(["SessionStart", "SessionEnd", "Stop"]);
   });

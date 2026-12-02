@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { eventSchema, HEARTBEAT_INTERVAL_MINUTES } from "@mnl-dev-telemetry/shared";
-import { buildCcEvent, heartbeatDue, parseCcHookInput } from "../src/cc-event";
+import {
+  buildCcEvent,
+  buildSessionContext,
+  heartbeatDue,
+  parseCcHookInput,
+  sessionStartOutput,
+} from "../src/cc-event";
 
 const ctx = { repo: "my-repo", branch: "feat/ABC-123-x" };
 const o = { uuid: "00000000-0000-4000-8000-000000000001", ts: "2026-12-02T03:00:00.000Z" };
@@ -69,5 +75,32 @@ describe("heartbeatDue", () => {
   it("is due with no/garbled history", () => {
     expect(heartbeatDue(null, o.ts)).toBe(true);
     expect(heartbeatDue("garbage", o.ts)).toBe(true);
+  });
+});
+
+describe("session guidance (injected via SessionStart)", () => {
+  it("tells Claude to find the ticket itself and names the branch, with no key-format convention", () => {
+    const text = buildSessionContext({ repo: "r", branch: "main" });
+    expect(text).toMatch(/task_start/);
+    expect(text).toMatch(/does not name a ticket/);
+    expect(text).toMatch(/Never guess a key/);
+    expect(text).toMatch(/Never include code, file paths/);
+  });
+  it("says a keyed branch is already attributed, so task_start is only for a different ticket", () => {
+    const text = buildSessionContext({ repo: "r", branch: "feat/ABC-123-x" });
+    expect(text).toMatch(/already names ABC-123/);
+    expect(text).toMatch(/DIFFERENT ticket/);
+  });
+  it("stays well under the 10,000-char hook-context cap and carries no path or prompt data", () => {
+    const text = buildSessionContext({ repo: "r", branch: "feat/ABC-1-x" });
+    expect(text.length).toBeLessThan(1500);
+    expect(text).not.toMatch(/\/Users|transcript/);
+  });
+  it("wraps it in the documented SessionStart JSON shape as a single object", () => {
+    const out = sessionStartOutput("hello");
+    expect(JSON.parse(out)).toEqual({
+      hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "hello" },
+    });
+    expect(out).not.toContain("\n");
   });
 });

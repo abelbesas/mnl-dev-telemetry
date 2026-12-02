@@ -58,6 +58,20 @@ describe("mcp server", () => {
     }
   });
 
+  it("marks the three always-needed tools as always-load, and leaves the rest deferred", async () => {
+    const { client, close } = await connect(harness().deps);
+    try {
+      const { tools } = await client.listTools();
+      const flagged = tools
+        .filter((t) => (t._meta as Record<string, unknown> | undefined)?.["anthropic/alwaysLoad"] === true)
+        .map((t) => t.name)
+        .sort();
+      expect(flagged).toEqual(["log_context", "task_start", "task_stop"]);
+    } finally {
+      await close();
+    }
+  });
+
   it("task_start emits a valid mcp task_start event with repo+branch", async () => {
     const h = harness();
     const { client, close } = await connect(h.deps);

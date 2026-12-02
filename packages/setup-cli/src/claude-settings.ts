@@ -38,12 +38,13 @@ interface OwnedHook {
 }
 
 /**
- * SessionStart `compact` is excluded (housekeeping, not a new working period).
+ * SessionStart includes `compact` so the tracking guidance is re-injected after
+ * a compaction (the hook still records no event for it — see buildCcEvent).
  * SessionEnd/Stop take no matcher. Stop is per TURN — it is wired only for the
  * throttled heartbeat, never as a session boundary.
  */
 export const OWNED_HOOKS: readonly OwnedHook[] = [
-  { event: "SessionStart", matcher: "startup|resume|clear|fork", timeout: 10 },
+  { event: "SessionStart", matcher: "startup|resume|clear|fork|compact", timeout: 10 },
   { event: "SessionEnd", timeout: 5 },
   { event: "Stop", timeout: 5 },
 ];

@@ -87,6 +87,7 @@ All event payloads are defined as zod schemas in `packages/shared` and reused by
 Turns raw events into `task_sessions`. MVP algorithm, run on a schedule (cron route or Vercel cron) and re-runnable from scratch (`stitch_version`):
 
 1. Group a user's events by `issue_key` (fallback: repo+branch when no key).
+1a. **Declared tasks (Phase 3).** Before grouping, an MCP `task_start(key)` is applied to the events that follow it in the same repo+branch — hooks only know the branch, so on `main` they carry no key — until `task_stop`, another `task_start`, or a gap longer than the stitch gap. While active, the declared key wins over the branch-derived key (`applyDeclaredTasks` in `stitch.ts`).
 2. A session opens at the first event and closes when a gap exceeds **45 minutes** (constant in shared config) or an explicit `session_end` / `task_stop` arrives.
 3. Clamp each session to working hours (default 09:00–18:00, TZ per user, Mon–Fri) for the *reported* seconds; keep raw span too.
 4. `ai_assisted = true` if the session contains any event with source `mcp` or `cc_hook`, or any commit whose metadata includes an AI co-author trailer. Record which (`ai_tool`).
@@ -115,13 +116,19 @@ Runs as a **local stdio** MCP server, started by the editor from `~/.devpulse/mc
 - `log_context(summary)` — a `tool_call` event with `metadata.tool = "log_context"` and a ≤500-char `summary` (no new event type or enum migration). Surfaces later in the draft description. A tripwire rejects summaries containing code fences or file paths (§2).
 - `create_ticket(title, description, project)` — `POST /api/agent/tickets` stores a **draft ticket** in `ticket_drafts` (idempotent on a client `request_uuid`), not in Jira. Dashboard approval pushes it out. Keeps constraint 3 intact. *(Approval UI and Jira push belong to Phase 5.)*
 
-The server sets MCP `instructions` (shown to Claude at session start, capped at 4,096 chars) telling it when to call each tool and never to put code, paths or prompt text in a summary.
+The server sets MCP `instructions` (capped at 4,096 chars) telling Claude when to call each tool and never to put code, paths or prompt text in a summary.
+
+**Making Claude actually call the tools** (found live, 2026-12-02: a fresh chat on `main` that opened with a ticket key produced no `task_start`). Claude Code *defers* MCP tools by default — only names and server instructions load, and Claude must search for a tool before it can call it — and a quick request never triggered that search. Two measures, neither of which hard-codes a prompt convention or reads what the dev types:
+1. **`alwaysLoad`.** The installer registers the server with `claude mcp add-json … "alwaysLoad": true` (`claude mcp add` has no flag for it), and `task_start` / `task_stop` / `log_context` also carry `_meta: {"anthropic/alwaysLoad": true}`. Their schemas are in the session from the start.
+2. **Standing guidance via `SessionStart`.** The hook prints `additionalContext` (≤10,000 chars; not shown as a chat message) with the tracking instructions plus the current branch name. It is skipped outside a git repo, when logged out, or with `MNL_DEV_TELEMETRY_NO_CONTEXT=1`.
+
+This stays judgment-based: Claude decides from the conversation, the branch or `get_my_tasks`. It is far more reliable than server instructions alone but **not deterministic**; the only deterministic alternative is parsing the dev's prompts, which §2 rules out.
 
 **Claude Code hooks** — installed by the setup CLI into user-level `~/.claude/settings.json`, so they fire for every Claude Code session on the machine (user, project and local hooks *merge*; they don't replace each other). Each is a `command` hook running `node ~/.devpulse/agent.js cc <Event>`, which reads the JSON Claude Code pipes to stdin and keeps **only** `cwd` (reduced to repo basename + branch) and `source`/`reason` — never `transcript_path` or message fields (§2). Outside a git repo it sends nothing.
 
 | Hook | Becomes | Notes |
 |---|---|---|
-| `SessionStart` (matcher `startup\|resume\|clear\|fork`) | `session_start` | Fires on resume/clear/fork too, not only a fresh start; `compact` is excluded. `SessionStart` supports only `command`/`mcp_tool` handlers (no `http`) and runs before MCP servers are up, so it must be a command hook. |
+| `SessionStart` (matcher `startup\|resume\|clear\|fork\|compact`) | `session_start` (not for `compact`) | Fires on resume/clear/fork too, not only a fresh start. `SessionStart` supports only `command`/`mcp_tool` handlers (no `http`) and runs before MCP servers are up, so it must be a command hook. It also **prints standing guidance** (`additionalContext`) telling Claude to call `task_start` when it identifies a ticket — see below. |
 | `SessionEnd` | `session_end` | **Default budget is 1.5s and it cannot block exit** (a per-hook `timeout` raises it, max 60s). The agent uses a 1.2s network budget and spools on failure. |
 | `Stop` | `heartbeat` (throttled to one per `HEARTBEAT_INTERVAL_MINUTES`) | **`Stop` fires every turn, not at session end** — the original brief's `SessionEnd`/`Stop` pairing was wrong. It is used only as a heartbeat, never as a boundary. |
 

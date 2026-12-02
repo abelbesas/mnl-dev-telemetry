@@ -2,10 +2,13 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
   buildCcEvent,
+  buildSessionContext,
   CC_HOOK_EVENTS,
   parseCcHookInput,
+  sessionStartOutput,
   type CcHookEvent,
 } from "./cc-event";
+import { readCredentials } from "./credentials";
 import { enqueueEvents } from "./emit";
 import { spawnBackgroundFlush } from "./flush";
 import { repoContext } from "./git";
@@ -57,6 +60,24 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
   const input = parseCcHookInput(rawStdin);
   const ctx = repoContext(input.cwd);
   const ts = new Date().toISOString();
+
+  // SessionStart only: add the tracking guidance to Claude's context. Printed
+  // FIRST and synchronously — stdout must be exactly one JSON object, and this
+  // process exits via process.exit(), which can truncate async stdout writes.
+  // Skipped outside a git repo and when logged out (nothing would be tracked),
+  // or when the dev opts out.
+  if (
+    hook === "SessionStart" &&
+    ctx.repo &&
+    !process.env.MNL_DEV_TELEMETRY_NO_CONTEXT &&
+    readCredentials(paths.credentials)
+  ) {
+    try {
+      fs.writeSync(1, sessionStartOutput(buildSessionContext(ctx)) + "\n");
+    } catch {
+      /* never let output trouble break the hook */
+    }
+  }
 
   const marker = paths.ccLastHeartbeat;
   const event = buildCcEvent(hook, input, ctx, {

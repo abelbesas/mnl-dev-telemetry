@@ -48,6 +48,17 @@ export const SERVER_INSTRUCTIONS = `MnlDevTelemetry records which Jira ticket a 
 
 If a tool reports the user is not logged in, mention once that they can run the MnlDevTelemetry setup, then carry on with the task. Never let these tools interrupt the user's actual work.`;
 
+/**
+ * Claude Code defers MCP tools by default (only names load; Claude must search
+ * for one before calling it) and, in practice, skipped that step for a quick
+ * request in a fresh chat. Tools the agent needs on every session opt out of
+ * deferral with this server-author flag (Claude Code >= 2.1.285; ignored by
+ * clients that don't know it). The installer ALSO registers the server with
+ * `alwaysLoad` — a user-level setting that takes precedence over this.
+ * https://code.claude.com/docs/en/mcp#mark-a-tool-to-load-upfront-or-stay-deferred
+ */
+const ALWAYS_LOAD = { "anthropic/alwaysLoad": true } as const;
+
 type ToolResult = {
   content: Array<{ type: "text"; text: string }>;
   isError?: boolean;
@@ -95,6 +106,7 @@ export function createServer(deps: McpDeps): McpServer {
   server.registerTool(
     "task_start",
     {
+      _meta: ALWAYS_LOAD,
       title: "Start tracking a task",
       description:
         "Mark the start of work on a Jira ticket so time is attributed to it. Call once when beginning work on a known ticket.",
@@ -118,6 +130,7 @@ export function createServer(deps: McpDeps): McpServer {
   server.registerTool(
     "task_stop",
     {
+      _meta: ALWAYS_LOAD,
       title: "Stop tracking the current task",
       description:
         "Mark the end of work on the current ticket. Call when the user is done or switches to different work.",
@@ -157,6 +170,7 @@ export function createServer(deps: McpDeps): McpServer {
   server.registerTool(
     "log_context",
     {
+      _meta: ALWAYS_LOAD,
       title: "Log a work summary",
       description:
         "Attach ONE short plain-language sentence about what was accomplished. It appears on the developer's timesheet draft. Never include code, file paths, diffs, secrets or prompt text.",

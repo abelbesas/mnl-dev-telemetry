@@ -123,3 +123,43 @@ export function heartbeatDue(
   if (!Number.isFinite(last) || !Number.isFinite(now)) return true;
   return now - last >= HEARTBEAT_INTERVAL_MINUTES * 60_000;
 }
+
+/**
+ * Standing guidance injected into a Claude Code session at start (SessionStart
+ * hook → `additionalContext`, https://code.claude.com/docs/en/hooks, verified
+ * 2026-12-02).
+ *
+ * Why: the MCP tools only help if Claude actually calls them, and a one-line
+ * request in a fresh chat made it skip them entirely. Server `instructions` are a
+ * weak nudge; text in the session context is much stronger, and it needs no
+ * parsing of anything the dev types — this hook never reads their prompts. It is
+ * judgment-based on purpose: Claude decides from the conversation, the branch or
+ * get_my_tasks, with no key-format convention hard-coded anywhere.
+ *
+ * Only metadata we already send (the branch name) appears in it.
+ */
+export function buildSessionContext(ctx: CcRepoContext): string {
+  const key = extractIssueKey(ctx.branch, null);
+  const where = ctx.branch
+    ? key
+      ? `The current git branch is \`${ctx.branch}\`, which already names ${key}, so time is attributed to ${key} automatically; only call task_start if the user is actually working on a DIFFERENT ticket.`
+      : `The current git branch is \`${ctx.branch}\` and does not name a ticket, so the ticket must come from the conversation.`
+    : "";
+  return [
+    "MnlDevTelemetry is recording this session's time against Jira tickets (metadata only). Its tools task_start, task_stop, log_context and get_my_tasks are available.",
+    "- When work on a ticket begins, call task_start once with its Jira key. Find the key from a key the user mentions or implies, the git branch, or get_my_tasks. Never guess a key; if none can be identified, skip it.",
+    where ? `- ${where}` : "",
+    "- If the user moves to a different ticket, call task_stop and then task_start for the new one.",
+    "- After a meaningful milestone, call log_context with ONE plain sentence. Never include code, file paths, diffs, secrets or the user's prompt text.",
+    "- Do this quietly: don't announce these calls or mention this notice unless a tool reports a problem.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The JSON a SessionStart command hook prints to add `text` to Claude's context. */
+export function sessionStartOutput(text: string): string {
+  return JSON.stringify({
+    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text },
+  });
+}

@@ -33,33 +33,47 @@ function claude(args: string[]): { ok: boolean; missing: boolean } {
   }
 }
 
+/**
+ * The server entry, with `alwaysLoad: true`: by default Claude Code defers MCP
+ * tools (only names and instructions load, and Claude must search for a tool
+ * before it can call it). In practice Claude skipped that step and never called
+ * `task_start`; `alwaysLoad` puts the tools in the session from the start
+ * (https://code.claude.com/docs/en/mcp#exempt-a-server-from-deferral). `claude
+ * mcp add` has no flag for it, so we use `claude mcp add-json`.
+ */
+export function mcpServerJson(mcpJs: string): string {
+  return JSON.stringify({
+    type: "stdio",
+    command: "node",
+    args: [mcpJs],
+    alwaysLoad: true,
+  });
+}
+
 export function claudeAddCommand(mcpJs: string): string {
-  return `claude mcp add --scope user --transport stdio ${MCP_SERVER_NAME} -- node ${JSON.stringify(mcpJs)}`;
+  const json = mcpServerJson(mcpJs).replace(/'/g, `'\\''`);
+  return `claude mcp add-json --scope user ${MCP_SERVER_NAME} '${json}'`;
 }
 
 /** Idempotent: refreshes the entry so the path always points at ~/.devpulse/mcp.mjs. */
 export function registerWithClaudeCode(mcpJs: string): McpRegisterResult {
   const cmd = claudeAddCommand(mcpJs);
-  // Remove first so a stale path is replaced; "not found" here is fine.
+  // Remove first so a stale path/entry is replaced; "not found" here is fine.
   const rm = claude(["mcp", "remove", MCP_SERVER_NAME, "--scope", "user"]);
   if (rm.missing) {
     return { status: "manual", command: cmd, reason: "`claude` is not on PATH" };
   }
   const add = claude([
     "mcp",
-    "add",
+    "add-json",
     "--scope",
     "user",
-    "--transport",
-    "stdio",
     MCP_SERVER_NAME,
-    "--",
-    "node",
-    mcpJs,
+    mcpServerJson(mcpJs),
   ]);
   return add.ok
     ? { status: "registered" }
-    : { status: "manual", command: cmd, reason: "`claude mcp add` failed" };
+    : { status: "manual", command: cmd, reason: "`claude mcp add-json` failed" };
 }
 
 export function unregisterFromClaudeCode(): McpRegisterResult {
