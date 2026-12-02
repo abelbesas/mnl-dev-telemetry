@@ -718,7 +718,16 @@ label.field select {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  overflow: hidden;
+  /* No overflow clipping: hover tooltips must be able to escape the table.
+     Corners are rounded on the first/last child instead. */
+}
+.grid-table > :first-child {
+  border-top-left-radius: calc(var(--radius) - 1px);
+  border-top-right-radius: calc(var(--radius) - 1px);
+}
+.grid-table > :last-child {
+  border-bottom-left-radius: calc(var(--radius) - 1px);
+  border-bottom-right-radius: calc(var(--radius) - 1px);
 }
 .gt-head,
 .gt-row {

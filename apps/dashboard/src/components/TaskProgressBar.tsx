@@ -55,11 +55,7 @@ export function TaskProgressBar({
       role="img"
       aria-label={tipLines.join(". ")}
     >
-      <span
-        className="progress-track"
-        // Native tooltip as a fallback for touch / reduced-motion contexts.
-        title={tipLines.join("\n")}
-      >
+      <span className="progress-track">
         {priorWidth > 0 ? (
           <span
             className="seg seg-prior"
