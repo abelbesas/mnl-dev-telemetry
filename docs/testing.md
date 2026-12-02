@@ -222,6 +222,51 @@ span.
 
 ---
 
+## Phase 3 — MCP server + Claude Code hooks
+
+Automated checks run with `pnpm test` (the MCP tools in-process, the built
+`mcp.mjs` over real stdio against a fake API, the hook event builders, and the
+`settings.json` merge/uninstall round-trip). The checks below need a real
+Claude Code session.
+
+Rebuild first so the bundles exist: `pnpm build`.
+
+| # | Do | Expect |
+|---|---|---|
+| M1 | `node packages/setup-cli/dist/cli.js install` | "Added Claude Code hooks…" and either "Registered MCP server with Claude Code" or a `claude mcp add …` line to run yourself |
+| M2 | Re-run `install` | "already installed (idempotent)" — nothing duplicated in `~/.claude/settings.json` |
+| M3 | `… status` | `claude hooks: SessionStart, SessionEnd, Stop` and the MCP line |
+| M4 | `claude mcp list` | `mnl-dev-telemetry` is listed |
+| M5 | Start a **new** Claude Code session inside a git repo on a `TEX-123-*` branch | A `session_start` / `cc_hook` row with repo + branch + issue key |
+| M6 | Ask Claude: "start tracking TEX-123" | It calls `task_start`; a `task_start` / `mcp` row appears |
+| M7 | Exit the session | A `session_end` / `cc_hook` row (trigger `prompt_input_exit`) |
+| M8 | Start a session in a **non-git** folder | No rows at all |
+| M9 | Stop the dev server, run a session, restart the server, trigger any hook | Spooled events arrive (`spool.json` drains) |
+| M10 | `… uninstall` | Our hook entries are gone from `~/.claude/settings.json`, your other hooks untouched; the MCP entry removed |
+
+```bash
+docker exec devpulse-postgres psql -U devpulse -d devpulse \
+  -c "select ts, source, type, repo, branch, issue_key, metadata from events where source in ('mcp','cc_hook') order by ts desc limit 15;"
+```
+
+**MCP Inspector** (the brief's acceptance check; it downloads the package on
+first run, so run it yourself rather than letting an agent fetch it):
+
+```bash
+npx @modelcontextprotocol/inspector node packages/mcp-server/dist/mcp.mjs
+```
+
+Connect, open the Tools tab: five tools, each with a schema. `get_my_tasks` and
+`create_ticket` need a real token in `~/.devpulse/credentials` and migration
+`0006` applied (`pnpm db:migrate`).
+
+**Hook gotchas worth knowing while testing:** `Stop` fires every *turn*, so
+expect at most one heartbeat per 5 minutes, not one per turn; `/clear` and
+`/resume` also fire `SessionEnd`/`SessionStart`, so a `session_end` does not
+always mean the dev stopped working.
+
+---
+
 ## Notes
 
 - `pnpm db:down` preserves the `devpulse-pgdata` volume, so your seeded user,

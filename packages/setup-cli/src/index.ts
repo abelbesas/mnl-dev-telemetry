@@ -37,3 +37,7 @@ export { getGlobalHooksPath } from "./git-config";
 export { HOOK_NAMES } from "./hook-scripts";
 
 export type { HookName } from "./event";
+
+// Phase 3: shared with the MCP server so there is one spool-first send path.
+export { emitEvents, type EmitOptions, type EmitResult } from "./emit";
+export { repoContext } from "./git";

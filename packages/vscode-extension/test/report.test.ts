@@ -17,6 +17,9 @@ const status: MnlDevTelemetryStatus = {
   chainedHooksPath: "/home/dev/.husky",
   hooks: ["post-commit", "post-checkout", "pre-push"],
   spoolCount: 0,
+  claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
+  mcpInstalled: true,
+  mcpRegisteredClaude: true,
   lastSend: { at: "2026-07-29T09:58:00.000Z", hook: "post-commit", ok: true },
 };
 

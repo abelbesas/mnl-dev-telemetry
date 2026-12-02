@@ -6,6 +6,7 @@ import { collectContext } from "./git";
 import { buildEvent, type HookName } from "./event";
 import { mnlDevTelemetryPaths } from "./paths";
 import { flushSpool, readSpool, writeSpool } from "./spool";
+import { runClaudeCodeHook } from "./cc-hook";
 
 /**
  * The git-hook agent (`~/.devpulse/agent.js`). Invoked as
@@ -26,6 +27,12 @@ const VALID_HOOKS: readonly HookName[] = [
 ];
 
 async function main(): Promise<void> {
+  // `node agent.js cc <SessionStart|SessionEnd|Stop>` — a Claude Code hook.
+  if (process.argv[2] === "cc") {
+    await runClaudeCodeHook(process.argv[3]);
+    return;
+  }
+
   const hook = process.argv[2] as HookName | undefined;
   if (!hook || !VALID_HOOKS.includes(hook)) return;
   const gitArgs = process.argv.slice(3);

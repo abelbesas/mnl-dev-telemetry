@@ -337,7 +337,7 @@ services, no queue, no infrastructure to babysit.
 | Dashboard (timeline / task / team / settings) | ✅ Working |
 | VS Code extension + heartbeats | ✅ Working, `.vsix` ready to hand out |
 | Jira estimates + worklog push to Tempo | 🔜 Next |
-| MCP server for agentic coding | 🔜 Planned |
+| MCP server + Claude Code hooks (local sessions) | ✅ Built; needs a live check in a real Claude Code session. Cloud sessions not covered |
 
 Deployed and usable today. Time is measured and visible; it just doesn't write
 back to Jira yet.

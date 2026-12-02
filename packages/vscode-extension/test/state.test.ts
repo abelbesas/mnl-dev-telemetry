@@ -24,6 +24,9 @@ function status(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTelemetry
     chainedHooksPath: null,
     hooks: ["post-commit", "post-checkout", "pre-push"],
     spoolCount: 0,
+    claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
+    mcpInstalled: true,
+    mcpRegisteredClaude: true,
     lastSend: null,
     ...overrides,
   };

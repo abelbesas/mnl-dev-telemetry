@@ -11,6 +11,11 @@ import { activateUrl, normalizeDashboardUrl } from "./lib/urls";
  * here; this file only decides what the human sees while that code runs.
  */
 
+/** Where the MCP server bundle lives inside the packaged extension. */
+export function bundledMcpPath(context: vscode.ExtensionContext): string {
+  return path.join(context.extensionPath, "dist", "mcp.mjs");
+}
+
 /** Where the agent bundle lives inside the packaged extension. */
 export function bundledAgentPath(context: vscode.ExtensionContext): string {
   return path.join(context.extensionPath, "dist", "agent.js");
@@ -63,6 +68,7 @@ export async function runEnableFlow(
           baseUrl,
           label: os.hostname(),
           agentSourcePath: bundledAgentPath(context),
+          mcpSourcePath: bundledMcpPath(context),
           signal: controller.signal,
           log: (msg) => {
             if (msg.trim() !== "") channel.appendLine(msg);

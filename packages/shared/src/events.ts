@@ -77,10 +77,22 @@ export const sessionMetadataSchema = z.object({
   tool: z.string().max(64).optional(),
   /** Repo basename only — never a full path (spec §2). */
   cwd_repo: z.string().max(255).optional(),
+  /**
+   * Claude Code's `source` (SessionStart) / `reason` (SessionEnd) enum value,
+   * e.g. `startup`, `resume`, `clear`, `prompt_input_exit`. A fixed vocabulary,
+   * never free text.
+   */
+  trigger: z.string().max(64).optional(),
 });
 
 export const toolCallMetadataSchema = z.object({
   tool: z.string().min(1).max(128),
+  /**
+   * `log_context(summary)` (spec §4.4): a short agent-written summary carried on
+   * a `tool_call` event whose `tool` is `log_context`. Surfaces in draft
+   * descriptions. Capped; this is the only free-text field in the event model.
+   */
+  summary: z.string().max(500).optional(),
 });
 
 /** Short human/AI-written summary attached to a session (spec §4.4). */

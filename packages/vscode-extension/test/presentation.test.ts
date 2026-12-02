@@ -32,6 +32,9 @@ function activeStatus(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTel
     chainedHooksPath: null,
     hooks: ["post-commit", "post-checkout", "pre-push"],
     spoolCount: 0,
+    claudeHooks: ["SessionStart", "SessionEnd", "Stop"],
+    mcpInstalled: true,
+    mcpRegisteredClaude: true,
     lastSend: {
       at: "2026-07-29T09:57:00.000Z",
       hook: "post-commit",

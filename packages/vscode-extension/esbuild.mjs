@@ -39,6 +39,20 @@ function copyAgent() {
   console.log(`copied agent.js → dist/agent.js (${kb} KB)`);
 }
 
+/** Ship the MCP server bundle too; `runInstall` registers it with Claude Code / Cursor. */
+function copyMcp() {
+  const from = path.join(here, "..", "mcp-server", "dist", "mcp.mjs");
+  const to = path.join(here, "dist", "mcp.mjs");
+  if (!fs.existsSync(from)) {
+    throw new Error(
+      `missing ${from} — run \`pnpm --filter @mnl-dev-telemetry/mcp build\` first ` +
+        "(turbo does this automatically via the build dependency)",
+    );
+  }
+  fs.copyFileSync(from, to);
+  console.log("copied mcp.mjs → dist/mcp.mjs");
+}
+
 /** Report bundle failures as a single line in watch mode instead of a stack. */
 const problemMatcherPlugin = {
   name: "problem-matcher",
@@ -72,6 +86,7 @@ const options = {
 };
 
 copyAgent();
+copyMcp();
 
 if (watch) {
   const ctx = await context(options);

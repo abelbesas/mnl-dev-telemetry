@@ -17,6 +17,8 @@ export interface MnlDevTelemetryPaths {
   home: string;
   credentials: string;
   agentJs: string;
+  /** Bundled MCP server (ESM; the SDK is ESM-only), registered with Claude Code / Cursor. */
+  mcpJs: string;
   hooksDir: string;
   previousHooksPath: string;
   spool: string;
@@ -28,6 +30,7 @@ export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTeleme
     home,
     credentials: path.join(home, "credentials"),
     agentJs: path.join(home, "agent.js"),
+    mcpJs: path.join(home, "mcp.mjs"),
     hooksDir: path.join(home, "hooks"),
     previousHooksPath: path.join(home, "previous-hooks-path"),
     spool: path.join(home, "spool.json"),

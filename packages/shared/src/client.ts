@@ -8,6 +8,14 @@ import {
   type IngestEvent,
   type IngestResponse,
 } from "./events";
+import {
+  createTicketRequestSchema,
+  createTicketResponseSchema,
+  myTasksResponseSchema,
+  type CreateTicketRequest,
+  type CreateTicketResponse,
+  type MyTasksResponse,
+} from "./agent-api";
 
 /**
  * Minimal typed client for the ingestion API. Used by the git hooks (Phase 2),
@@ -82,6 +90,48 @@ export class IngestClient {
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  /** Authenticated JSON GET with the configured timeout budget. */
+  private async get(path: string): Promise<unknown> {
+    const controller = this.timeoutMs ? new AbortController() : undefined;
+    const timer =
+      controller && this.timeoutMs
+        ? setTimeout(() => controller.abort(), this.timeoutMs)
+        : undefined;
+    try {
+      const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${this.token}` },
+        signal: controller?.signal,
+      });
+      const json = await res.json().catch(() => undefined);
+      if (!res.ok) {
+        throw new IngestError(
+          `request failed with status ${res.status}`,
+          res.status,
+          json,
+        );
+      }
+      return json;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  /** `get_my_tasks`: the token owner's own current-day drafts + issue keys. */
+  async getMyTasks(): Promise<MyTasksResponse> {
+    return myTasksResponseSchema.parse(await this.get("/api/agent/my-tasks"));
+  }
+
+  /** `create_ticket`: stores a DRAFT ticket server-side (never hits Jira). */
+  async createTicketDraft(
+    request: CreateTicketRequest,
+  ): Promise<CreateTicketResponse> {
+    const body = createTicketRequestSchema.parse(request);
+    return createTicketResponseSchema.parse(
+      await this.post("/api/agent/tickets", body),
+    );
   }
 
   /** Send a batch of events. Validates locally before hitting the network. */

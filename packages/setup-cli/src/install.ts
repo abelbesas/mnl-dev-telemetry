@@ -15,9 +15,25 @@ import {
 import {
   installAgent,
   installHookScripts,
+  installMcpServer,
   installedHooks,
   removeHookScripts,
 } from "./hooks";
+import {
+  claudeSettingsPath,
+  installClaudeHooks,
+  installedClaudeHooks,
+  readClaudeSettings,
+  uninstallClaudeHooks,
+} from "./claude-settings";
+import {
+  isRegisteredWithClaudeCode,
+  registerWithClaudeCode,
+  registerWithCursor,
+  unregisterFromClaudeCode,
+  unregisterFromCursor,
+  type McpRegisterResult,
+} from "./mcp-register";
 import { planHooksPathInstall, planHooksPathUninstall } from "./hooks-path";
 import { mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
 import { readSpool } from "./spool";
@@ -28,6 +44,26 @@ const DEFAULT_BASE_URL = "http://localhost:3000";
 /** Path to the bundled agent.js sitting next to this cli.js in dist/. */
 function defaultAgentSourcePath(): string {
   return path.join(__dirname, "agent.js");
+}
+
+/** Path to the bundled mcp.mjs sitting next to this cli.js in dist/. */
+function defaultMcpSourcePath(): string {
+  return path.join(__dirname, "mcp.mjs");
+}
+
+function logMcpResult(log: (m: string) => void, who: string, r: McpRegisterResult): void {
+  switch (r.status) {
+    case "registered":
+      return log(`✓ Registered MCP server with ${who}`);
+    case "already":
+      return log(`✓ MCP server already registered with ${who}`);
+    case "manual":
+      log(`! Could not register the MCP server with ${who}: ${r.reason}.`);
+      if (r.command) log(`  Run this yourself:  ${r.command}`);
+      return;
+    default:
+      return;
+  }
 }
 
 function writePreviousHooksPath(paths: MnlDevTelemetryPaths, value: string | null): void {
@@ -55,6 +91,10 @@ export interface InstallOptions {
    * their own copy of the agent — the VS Code extension — pass its path here.
    */
   agentSourcePath?: string;
+  /** Where to copy `mcp.mjs` from; same convention as `agentSourcePath`. */
+  mcpSourcePath?: string;
+  /** Skip the Claude Code hooks + MCP registration (git hooks only). */
+  skipClaudeCode?: boolean;
   /** Progress sink. Defaults to `console.log` (the CLI). */
   log?: (msg: string) => void;
   /** Structured device-code notification, forwarded to `deviceLogin`. */
@@ -114,9 +154,39 @@ export async function runInstall(opts: InstallOptions): Promise<void> {
     log(`✓ Set global core.hooksPath → ${paths.hooksDir}`);
   }
 
+  // 4. Claude Code hooks + MCP server (Phase 3). Idempotent, and never allowed
+  //    to fail the install: the git hooks above are already in place.
+  if (!opts.skipClaudeCode) {
+    try {
+      const settingsFile = claudeSettingsPath();
+      const changed = installClaudeHooks(settingsFile, paths.agentJs);
+      log(
+        changed
+          ? `✓ Added Claude Code hooks to ${settingsFile}`
+          : "✓ Claude Code hooks already installed (idempotent)",
+      );
+    } catch (e) {
+      log(`! Skipped Claude Code hooks: ${(e as Error).message}`);
+    }
+
+    try {
+      if (installMcpServer(paths, opts.mcpSourcePath ?? defaultMcpSourcePath())) {
+        logMcpResult(log, "Claude Code", registerWithClaudeCode(paths.mcpJs));
+        logMcpResult(log, "Cursor", registerWithCursor(paths.mcpJs));
+      } else {
+        log("! MCP server bundle not found next to the installer; skipped MCP registration.");
+      }
+    } catch (e) {
+      log(`! Skipped MCP registration: ${(e as Error).message}`);
+    }
+  }
+
   log("");
   log("MnlDevTelemetry is set up. Commits, branch switches and pushes will now");
   log(`report metadata to ${creds?.baseUrl ?? baseUrl}`);
+  if (!opts.skipClaudeCode) {
+    log("Restart any open Claude Code sessions to pick up the hooks and MCP server.");
+  }
 }
 
 /** Breadcrumb the agent writes after every send attempt (`last-send.json`). */
@@ -150,6 +220,12 @@ export interface MnlDevTelemetryStatus {
   hooks: string[];
   spoolCount: number;
   lastSend: LastSend | null;
+  /** Claude Code hook events wired in settings.json (SessionStart/SessionEnd/Stop). */
+  claudeHooks: string[];
+  /** Whether the bundled MCP server file is in place. */
+  mcpInstalled: boolean;
+  /** MCP registered with Claude Code: true/false, or null when `claude` isn't on PATH. */
+  mcpRegisteredClaude: boolean | null;
 }
 
 export function getStatus(): MnlDevTelemetryStatus {
@@ -164,6 +240,15 @@ export function getStatus(): MnlDevTelemetryStatus {
     hooks: installedHooks(paths),
     spoolCount: readSpool(paths.spool).length,
     lastSend: readJson(paths.lastSend) as LastSend | null,
+    claudeHooks: (() => {
+      try {
+        return installedClaudeHooks(readClaudeSettings(claudeSettingsPath()));
+      } catch {
+        return [];
+      }
+    })(),
+    mcpInstalled: fs.existsSync(paths.mcpJs),
+    mcpRegisteredClaude: isRegisteredWithClaudeCode(),
   };
 }
 
@@ -189,6 +274,19 @@ export function runStatus(): void {
   console.log(
     "  hooks installed: ",
     s.hooks.length ? s.hooks.join(", ") : "(none)",
+  );
+  console.log(
+    "  claude hooks:    ",
+    s.claudeHooks.length ? s.claudeHooks.join(", ") : "(none)",
+  );
+  console.log(
+    "  mcp server:      ",
+    s.mcpInstalled ? "installed" : "(not installed)",
+    s.mcpRegisteredClaude === null
+      ? "· `claude` not on PATH, registration unknown"
+      : s.mcpRegisteredClaude
+        ? "· registered with Claude Code"
+        : "· NOT registered with Claude Code",
   );
   console.log("  spooled events:  ", s.spoolCount);
 
@@ -224,15 +322,37 @@ export async function runUninstall(opts: UninstallOptions = {}): Promise<void> {
     log(`! core.hooksPath is ${current} (not MnlDevTelemetry). Leaving it untouched.`);
   }
 
-  // 2. Remove local files.
+  // 2. Claude Code hooks + MCP registration — only the entries we own.
+  try {
+    if (uninstallClaudeHooks(claudeSettingsPath())) {
+      log("✓ Removed MnlDevTelemetry hooks from Claude Code settings");
+    }
+  } catch (e) {
+    log(`! Left Claude Code settings untouched: ${(e as Error).message}`);
+  }
+  const cc = unregisterFromClaudeCode();
+  if (cc.status === "removed") log("✓ Unregistered MCP server from Claude Code");
+  if (cc.status === "manual") {
+    log(`! If you registered the MCP server with Claude Code, remove it with:  ${cc.command}`);
+  }
+  if (unregisterFromCursor().status === "removed") {
+    log("✓ Unregistered MCP server from Cursor");
+  }
+
+  // 3. Remove local files.
   removeHookScripts(paths);
-  for (const f of [paths.previousHooksPath, paths.spool, paths.lastSend]) {
+  for (const f of [
+    paths.previousHooksPath,
+    paths.spool,
+    paths.lastSend,
+    path.join(paths.home, "cc-last-heartbeat"),
+  ]) {
     fs.rmSync(f, { force: true });
   }
   deleteCredentials(paths.credentials);
   log("✓ Removed hooks, agent, spool and credentials");
 
-  // 3. Remove the home dir if now empty.
+  // 4. Remove the home dir if now empty.
   try {
     if (fs.readdirSync(paths.home).length === 0) {
       fs.rmdirSync(paths.home);
