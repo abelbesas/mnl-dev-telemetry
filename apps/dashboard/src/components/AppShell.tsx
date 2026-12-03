@@ -35,7 +35,7 @@ const WORK: NavItem[] = [
     ),
   },
   {
-    href: "/drafts",
+    href: "/timesheets",
     label: "Timesheets",
     beta: true,
     icon: (

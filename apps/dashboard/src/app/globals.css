@@ -826,7 +826,7 @@ label.field select {
   --gt-cols: minmax(140px, 1.1fr) 120px minmax(160px, 2fr) 160px;
 }
 /* Drafts columns: ticket · hours · description · actions */
-.cols-drafts {
+.cols-timesheets {
   --gt-cols: minmax(150px, 1fr) 84px minmax(160px, 2.2fr) auto;
 }
 /* Task sessions: day · time · ai · reported · raw · events */
@@ -1377,14 +1377,14 @@ a.no-progress:hover {
     grid-column: 2;
     grid-row: 1;
   }
-  .cols-drafts .gt-row {
+  .cols-timesheets .gt-row {
     grid-template-columns: 88px minmax(0, 1fr);
     row-gap: 8px;
   }
-  .cols-drafts .gt-row > :nth-child(1) {
+  .cols-timesheets .gt-row > :nth-child(1) {
     grid-column: 1 / -1;
   }
-  .cols-drafts .draft-actions {
+  .cols-timesheets .draft-actions {
     grid-column: 1 / -1;
     flex-wrap: wrap;
   }

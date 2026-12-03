@@ -14,7 +14,7 @@ import {
   getUserDrafts,
   restoreDraft,
   updateDraft,
-} from "@/lib/drafts";
+} from "@/lib/timesheets";
 import { formatDuration, toHours } from "@/lib/format";
 import { getConnectionSummary } from "@/lib/jira/connection";
 import { getUser } from "@/lib/queries";
@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
 const WINDOW_DAYS = 14;
 
 /**
- * Timesheets (route: /drafts) — the core screen (spec §4.5). Nightly drafts listed by day, each
+ * Timesheets (route: /timesheets) — the core screen (spec §4.5). Nightly drafts listed by day, each
  * editable and approvable; approval is the mandatory human gate before anything
  * reaches Tempo (spec §2.5).
  */
@@ -111,7 +111,7 @@ export default async function DraftsPage({
       seconds: Math.round(hours * 3600),
       description,
     });
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return result;
   }
 
@@ -132,7 +132,7 @@ export default async function DraftsPage({
     } else {
       const approved = await approveDraft(u.id, draftId);
       if (!approved.ok || !approved.draft) {
-        revalidatePath("/drafts");
+        revalidatePath("/timesheets");
         return { ok: false, message: approved.message };
       }
       draft = approved.draft;
@@ -141,7 +141,7 @@ export default async function DraftsPage({
     // Approval enqueues sync (spec §4.5). `syncDraft` never throws — a failure
     // lands on the row as `sync_error`, so the page still renders.
     const outcome = await syncDraft(u.id, draft);
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return outcome.status === "synced"
       ? { ok: true, message: outcome.message }
       : {
@@ -159,7 +159,7 @@ export default async function DraftsPage({
     const date = String(formData.get("date"));
     const result = await approveDay(u.id, date);
     if (!result.ok) {
-      revalidatePath("/drafts");
+      revalidatePath("/timesheets");
       return { ok: false, message: result.message };
     }
 
@@ -170,7 +170,7 @@ export default async function DraftsPage({
       if (outcome.status === "synced") synced++;
       else failures.push(`${draft.issueKey}: ${outcome.message}`);
     }
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return failures.length === 0
       ? { ok: true, message: `Logged ${synced} worklog${synced === 1 ? "" : "s"} to Tempo` }
       : {
@@ -186,7 +186,7 @@ export default async function DraftsPage({
     "use server";
     const u = await requireUser();
     const result = await dismissDraft(u.id, String(formData.get("draftId")));
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return result;
   }
 
@@ -197,7 +197,7 @@ export default async function DraftsPage({
     "use server";
     const u = await requireUser();
     const result = await restoreDraft(u.id, String(formData.get("draftId")));
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return result;
   }
 
@@ -217,7 +217,7 @@ export default async function DraftsPage({
     } else {
       const approved = await approveTicketDraft(u.id, id);
       if (!approved.ok || !approved.draft) {
-        revalidatePath("/drafts");
+        revalidatePath("/timesheets");
         return { ok: false, message: approved.message };
       }
       ticket = approved.draft;
@@ -226,7 +226,7 @@ export default async function DraftsPage({
     // Creates the ticket in Jira as the dev. Never throws; a failure is stored
     // on the row so the page still renders and the dev can retry.
     const outcome = await pushTicketDraft(u.id, ticket);
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return outcome.status === "synced"
       ? { ok: true, message: outcome.message }
       : { ok: false, message: `Approved, but not created yet. ${outcome.message}` };
@@ -239,7 +239,7 @@ export default async function DraftsPage({
     "use server";
     const u = await requireUser();
     const result = await dismissTicketDraft(u.id, String(formData.get("ticketId")));
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return result;
   }
 
@@ -250,7 +250,7 @@ export default async function DraftsPage({
     "use server";
     const u = await requireUser();
     const result = await restoreTicketDraft(u.id, String(formData.get("ticketId")));
-    revalidatePath("/drafts");
+    revalidatePath("/timesheets");
     return result;
   }
 
@@ -332,7 +332,7 @@ export default async function DraftsPage({
         </div>
 
         {tickets.length > 0 ? (
-          <div className="grid-table cols-drafts">
+          <div className="grid-table cols-timesheets">
             <div className="gt-head" role="presentation">
               <span>Project</span>
               <span>Type</span>
@@ -359,7 +359,7 @@ export default async function DraftsPage({
           </div>
         ) : null}
 
-        <div className="grid-table cols-drafts">
+        <div className="grid-table cols-timesheets">
           {colHead}
           {drafts.length === 0 ? (
             <div className="gt-empty">

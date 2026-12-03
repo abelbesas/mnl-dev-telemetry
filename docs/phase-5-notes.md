@@ -214,7 +214,7 @@ or pinning down:
   covers the seconds too.
 
 - **Own-data is enforced in the queries** (spec §2.6). Every mutation in
-  `lib/drafts.ts` matches `id AND user_id` (plus a status guard), so a user who
+  `lib/timesheets.ts` matches `id AND user_id` (plus a status guard), so a user who
   guesses another's draft id updates **zero rows** rather than someone else's
   timesheet. `test/drafts-db.test.ts` proves read/approve/edit/dismiss and
   approve-all all refuse across users — at the query level, as the brief asks.

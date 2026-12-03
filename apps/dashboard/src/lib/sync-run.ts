@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mirrorLinks, worklogDrafts, type WorklogDraftRow } from "@/db/schema";
-import { getPendingSyncDrafts } from "@/lib/drafts";
+import { getPendingSyncDrafts } from "@/lib/timesheets";
 import {
   JiraTempoAdapter,
   SyncError,
