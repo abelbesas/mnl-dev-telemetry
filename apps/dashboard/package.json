@@ -1,5 +1,5 @@
 {
-  "name": "@mnl-dev-telemetry/dashboard",
+  "name": "@telemnl/dashboard",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "db:seed:demo": "tsx src/db/seed-demo.ts"
   },
   "dependencies": {
-    "@mnl-dev-telemetry/shared": "workspace:*",
+    "@telemnl/shared": "workspace:*",
     "drizzle-orm": "^0.38.3",
     "next": "^15.1.4",
     "next-auth": "5.0.0-beta.32",

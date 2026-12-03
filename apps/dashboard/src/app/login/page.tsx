@@ -46,7 +46,7 @@ export default async function LoginPage({
     <div className="auth-wrap">
       <div className="auth-card">
         <Logo height={52} className="auth-logo" />
-        <h1>Sign in to MnlDevTelemetry</h1>
+        <h1>Sign in to TeleMNL</h1>
         <p className="muted" style={{ margin: "0 0 16px" }}>
           See your timeline and time drafts.
         </p>

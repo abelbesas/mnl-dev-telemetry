@@ -2,7 +2,7 @@ import "dotenv/config";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { generateAgentToken, hashAgentToken } from "@mnl-dev-telemetry/shared";
+import { generateAgentToken, hashAgentToken } from "@telemnl/shared";
 import { pgOptions } from "./connection";
 import * as schema from "./schema";
 

@@ -1,8 +1,8 @@
 import {
   HEARTBEAT_IDLE_MINUTES,
   HEARTBEAT_INTERVAL_MINUTES,
-} from "@mnl-dev-telemetry/shared";
-import type { MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
+} from "@telemnl/shared";
+import type { TeleMNLStatus } from "@telemnl/setup";
 import {
   formatClaudeIntegration,
   formatLastSend,
@@ -13,13 +13,13 @@ import type { SetupState } from "./state";
 import { normalizeDashboardUrl } from "./urls";
 
 /**
- * Plain-text status report for the MnlDevTelemetry output channel — the editor
- * equivalent of `mnl-dev-telemetry-setup status`, built from the same `getStatus()` data.
+ * Plain-text status report for the TeleMNL output channel — the editor
+ * equivalent of `telemnl-setup status`, built from the same `getStatus()` data.
  * Pure so its content is testable.
  */
 export function statusReportLines(input: {
   state: SetupState;
-  status: MnlDevTelemetryStatus;
+  status: TeleMNLStatus;
   dashboardUrl: string;
   repo: RepoContext | null;
   now: Date;
@@ -29,7 +29,7 @@ export function statusReportLines(input: {
   const { status } = input;
   const issueKey = issueKeyForRepo(input.repo);
   const lines = [
-    "MnlDevTelemetry status",
+    "TeleMNL status",
     `  state:            ${input.state}`,
     `  home:             ${status.home}`,
     `  logged in:        ${status.credentials ? "yes" : "no"}`,
@@ -45,7 +45,7 @@ export function statusReportLines(input: {
 
   lines.push(
     `  core.hooksPath:   ${status.hooksPath ?? "(unset)"}${
-      status.hooksPathIsOurs ? " ← MnlDevTelemetry" : ""
+      status.hooksPathIsOurs ? " ← TeleMNL" : ""
     }`,
   );
   if (status.chainedHooksPath) {

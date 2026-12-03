@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { IngestClient } from "@mnl-dev-telemetry/shared";
+import { IngestClient } from "@telemnl/shared";
 import {
   enqueueEvents,
   flushPending,
-  mnlDevTelemetryPaths,
+  teleMnlPaths,
   readCredentials,
   repoContext,
   spawnBackgroundFlush,
-} from "@mnl-dev-telemetry/setup";
+} from "@telemnl/setup";
 import { createServer, type McpDeps } from "./server";
 
 /**
@@ -18,7 +18,7 @@ import { createServer, type McpDeps } from "./server";
  * takes effect without a restart.
  */
 
-const paths = mnlDevTelemetryPaths();
+const paths = teleMnlPaths();
 
 const deps: McpDeps = {
   // Spool-first, like the hooks: the dashboard can take 2-3s to answer, and a

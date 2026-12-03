@@ -1,10 +1,10 @@
 {
-  "name": "@mnl-dev-telemetry/mcp",
+  "name": "@telemnl/mcp",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "mnl-dev-telemetry-mcp": "./dist/mcp.mjs"
+    "telemnl-mcp": "./dist/mcp.mjs"
   },
   "//": "Workspace-internal like setup-cli: the shipped artefact is the single self-contained dist/mcp.mjs, which the setup CLI copies to ~/.devpulse/mcp.mjs and registers with Claude Code / Cursor.",
   "files": ["dist"],
@@ -14,8 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@mnl-dev-telemetry/setup": "workspace:*",
-    "@mnl-dev-telemetry/shared": "workspace:*",
+    "@telemnl/setup": "workspace:*",
+    "@telemnl/shared": "workspace:*",
     "@modelcontextprotocol/server": "^2.4.0",
     "zod": "^4.2.0"
   },

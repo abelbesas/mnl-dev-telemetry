@@ -1,11 +1,11 @@
 import os from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
-import { runInstall, runUninstall } from "@mnl-dev-telemetry/setup";
+import { runInstall, runUninstall } from "@telemnl/setup";
 import { activateUrl, normalizeDashboardUrl } from "./lib/urls";
 
 /**
- * The "Enable MnlDevTelemetry" and "Uninstall" flows: thin UI around the setup CLI's
+ * The "Enable TeleMNL" and "Uninstall" flows: thin UI around the setup CLI's
  * `runInstall` / `runUninstall` (brief §4 — import, don't shell out). Nothing
  * about device auth, hook installation, or credential storage is reimplemented
  * here; this file only decides what the human sees while that code runs.
@@ -53,7 +53,7 @@ export async function runEnableFlow(
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: "MnlDevTelemetry: setting up this machine",
+      title: "TeleMNL: setting up this machine",
       cancellable: true,
     },
     async (progress, token) => {
@@ -89,7 +89,7 @@ export async function runEnableFlow(
           return { ok: false, cancelled: true };
         }
         void vscode.window
-          .showErrorMessage(`MnlDevTelemetry setup failed: ${message(err)}`, "Show log")
+          .showErrorMessage(`TeleMNL setup failed: ${message(err)}`, "Show log")
           .then((choice) => {
             if (choice === "Show log") channel.show(true);
           });
@@ -118,7 +118,7 @@ async function showActivationPrompt(
 
   await vscode.env.clipboard.writeText(userCode);
   const choice = await vscode.window.showInformationMessage(
-    `MnlDevTelemetry: sign in and enter code ${userCode} to approve this machine. (Copied to your clipboard.)`,
+    `TeleMNL: sign in and enter code ${userCode} to approve this machine. (Copied to your clipboard.)`,
     "Open activation page",
     "Copy code again",
   );
@@ -134,11 +134,11 @@ export async function runUninstallFlow(
   channel: vscode.OutputChannel,
 ): Promise<boolean> {
   const confirm = await vscode.window.showWarningMessage(
-    "Remove MnlDevTelemetry from this machine?",
+    "Remove TeleMNL from this machine?",
     {
       modal: true,
       detail:
-        "Deletes ~/.devpulse (agent, git hooks, spool and agent token) and restores any git hooks path that was set before MnlDevTelemetry. Events already sent are unaffected.",
+        "Deletes ~/.devpulse (agent, git hooks, queued events and token), removes the Claude Code hooks and MCP server entry it added, and restores your previous git hooks path. Events already sent stay on the dashboard.",
     },
     "Uninstall",
   );
@@ -154,12 +154,12 @@ export async function runUninstallFlow(
   } catch (err) {
     channel.appendLine(`✗ ${message(err)}`);
     void vscode.window
-      .showErrorMessage(`MnlDevTelemetry uninstall failed: ${message(err)}`, "Show log")
+      .showErrorMessage(`TeleMNL uninstall failed: ${message(err)}`, "Show log")
       .then((choice) => {
         if (choice === "Show log") channel.show(true);
       });
     return false;
   }
-  void vscode.window.showInformationMessage("MnlDevTelemetry removed from this machine.");
+  void vscode.window.showInformationMessage("TeleMNL removed from this machine.");
   return true;
 }

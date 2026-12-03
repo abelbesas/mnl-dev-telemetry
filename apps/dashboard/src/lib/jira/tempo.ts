@@ -3,7 +3,7 @@ import {
   tempoWorklogSchema,
   type TempoWorklog,
   type TempoWorklogInput,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 
 /**
  * Tempo REST API v4 client (spec §4.6, brief §4).

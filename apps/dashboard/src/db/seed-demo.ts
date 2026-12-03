@@ -320,7 +320,7 @@ async function main() {
 
   await sql.end();
 
-  console.log("MnlDevTelemetry demo data seeded:");
+  console.log("TeleMNL demo data seeded:");
   console.log(`  users:     ${DEMO_USERS.length} (${DEMO_USERS.filter((u) => u.role === "lead").length} lead)`);
   console.log(`  events:    ${totalEvents}`);
   console.log(`  sessions:  ${totalSessions}`);

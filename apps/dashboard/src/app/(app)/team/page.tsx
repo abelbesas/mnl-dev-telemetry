@@ -1,4 +1,4 @@
-import { DEFAULT_TZ } from "@mnl-dev-telemetry/shared";
+import { DEFAULT_TZ } from "@telemnl/shared";
 import { BarChart, LineChart } from "@/components/charts";
 import { InfoTip } from "@/components/InfoTip";
 import { PageHeader } from "@/components/PageHeader";
@@ -93,7 +93,7 @@ export default async function TeamPage() {
           <div className="metric">
             <div className="metric-label">
               Team
-              <InfoTip text="People set up in MnlDevTelemetry (developers plus leads)." />
+              <InfoTip text="People set up in TeleMNL (developers plus leads)." />
             </div>
             <div className="metric-value">{headcount.devs + headcount.leads}</div>
             <div className="metric-sub">

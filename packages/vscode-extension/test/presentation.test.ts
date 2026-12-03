@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractIssueKey } from "@mnl-dev-telemetry/shared";
-import type { MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
+import { extractIssueKey } from "@telemnl/shared";
+import type { TeleMNLStatus } from "@telemnl/setup";
 import {
   formatClaudeIntegration,
   formatLastSend,
@@ -19,7 +19,7 @@ import {
 const NOW = new Date("2026-07-29T10:00:00.000Z");
 const TOKEN = "dp_secret_agent_token_value";
 
-function activeStatus(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTelemetryStatus {
+function activeStatus(overrides: Partial<TeleMNLStatus> = {}): TeleMNLStatus {
   return {
     home: "/home/dev/.devpulse",
     credentials: {
@@ -81,7 +81,7 @@ describe("statusPresentation — setup states", () => {
     const p = statusPresentation(
       input({ state: "not-installed", status: null, repo: null }),
     );
-    expect(p.text).toBe("$(pulse) MnlDevTelemetry: Set up");
+    expect(p.text).toBe("$(pulse) TeleMNL: Set up");
     expect(p.command).toBe("mnlDevTelemetry.enable");
     expect(p.warning).toBe(false);
   });
@@ -93,7 +93,7 @@ describe("statusPresentation — setup states", () => {
         status: activeStatus({ hooksPathIsOurs: false, hooksPath: "/x/.husky" }),
       }),
     );
-    expect(p.text).toBe("$(pulse) MnlDevTelemetry: Finish setup");
+    expect(p.text).toBe("$(pulse) TeleMNL: Finish setup");
     expect(p.command).toBe("mnlDevTelemetry.enable");
     expect(p.warning).toBe(true);
     expect(p.tooltip).toContain("/x/.husky");
@@ -101,7 +101,7 @@ describe("statusPresentation — setup states", () => {
 
   it("shows a neutral placeholder while state is still unknown", () => {
     const p = statusPresentation(input({ state: "checking", status: null }));
-    expect(p.text).toBe("$(pulse) MnlDevTelemetry");
+    expect(p.text).toBe("$(pulse) TeleMNL");
     expect(p.warning).toBe(false);
   });
 });
@@ -120,7 +120,7 @@ describe("statusPresentation — active", () => {
     const p = statusPresentation(
       input({ repo: { name: "acme-web", branch: "main" } }),
     );
-    expect(p.text).toBe("$(pulse) MnlDevTelemetry: no ticket");
+    expect(p.text).toBe("$(pulse) TeleMNL: no ticket");
     expect(p.warning).toBe(true);
     expect(p.tooltip).toContain("TEX-123-short-description");
     expect(p.command).toBe("mnlDevTelemetry.openDashboard");
@@ -128,7 +128,7 @@ describe("statusPresentation — active", () => {
 
   it("stays calm when no git repo is open", () => {
     const p = statusPresentation(input({ repo: null }));
-    expect(p.text).toBe("$(pulse) MnlDevTelemetry ✓");
+    expect(p.text).toBe("$(pulse) TeleMNL ✓");
     expect(p.warning).toBe(false);
     expect(p.tooltip).toContain("apply to the whole machine");
   });

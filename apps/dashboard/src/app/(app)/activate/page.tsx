@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * SSO-gated device activation (spec §4.3). A signed-in dev enters the code that
- * `npx @mnl-dev-telemetry/setup` printed; the token is minted for *this* session's user
+ * `npx @telemnl/setup` printed; the token is minted for *this* session's user
  * — the identity is never taken from the request.
  */
 export default async function ActivatePage() {
@@ -47,7 +47,7 @@ export default async function ActivatePage() {
         <section className="panel" style={{ maxWidth: 460 }}>
           <div className="panel-body">
             <p className="panel-note">
-              Run <code>npx @mnl-dev-telemetry/setup</code> on your machine,
+              Run <code>npx @telemnl/setup</code> on your machine,
               then enter the code it shows here.
             </p>
             <ActivateForm action={approve} />

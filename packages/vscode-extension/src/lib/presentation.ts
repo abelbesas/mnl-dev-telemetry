@@ -1,5 +1,5 @@
-import { extractIssueKey, HEARTBEAT_INTERVAL_MINUTES } from "@mnl-dev-telemetry/shared";
-import type { MnlDevTelemetryStatus, LastSend } from "@mnl-dev-telemetry/setup";
+import { extractIssueKey, HEARTBEAT_INTERVAL_MINUTES } from "@telemnl/shared";
+import type { TeleMNLStatus, LastSend } from "@telemnl/setup";
 import { partialReason, type SetupState } from "./state";
 import { normalizeDashboardUrl, timelineUrl } from "./urls";
 
@@ -25,7 +25,7 @@ export interface RepoContext {
 export interface PresentationInput {
   state: PresentationState;
   /** `getStatus()` result, or null before the first detection finishes. */
-  status: MnlDevTelemetryStatus | null;
+  status: TeleMNLStatus | null;
   dashboardUrl: string;
   repo: RepoContext | null;
   /** Injected so relative times are testable. */
@@ -93,7 +93,7 @@ export function formatLastSend(
  */
 export function formatClaudeIntegration(
   status: Pick<
-    MnlDevTelemetryStatus,
+    TeleMNLStatus,
     "claudeHooks" | "mcpInstalled" | "mcpRegisteredClaude" | "lastClaudeHook"
   > | null,
   now: Date,
@@ -169,39 +169,39 @@ export function statusPresentation(
 
   if (input.state === "checking") {
     return {
-      text: "$(pulse) MnlDevTelemetry",
-      tooltip: md(["**MnlDevTelemetry**", "Checking this machine…"]),
+      text: "$(pulse) TeleMNL",
+      tooltip: md(["**TeleMNL**", "Checking this machine…"]),
       command: "mnlDevTelemetry.status",
       warning: false,
-      ariaLabel: "MnlDevTelemetry: checking",
+      ariaLabel: "TeleMNL: checking",
     };
   }
 
   if (input.state === "not-installed") {
     return {
-      text: "$(pulse) MnlDevTelemetry: Set up",
+      text: "$(pulse) TeleMNL: Set up",
       tooltip: md([
-        "**MnlDevTelemetry is not set up on this machine**",
+        "**TeleMNL is not set up on this machine**",
         "Click to enable: you approve once in the browser, then commits, branch switches and pushes report metadata only (never code).",
       ]),
       command: "mnlDevTelemetry.enable",
       warning: false,
-      ariaLabel: "MnlDevTelemetry: not set up, click to enable",
+      ariaLabel: "TeleMNL: not set up, click to enable",
     };
   }
 
   if (input.state === "partial") {
     const reason = input.status ? partialReason(input.status) : null;
     return {
-      text: "$(pulse) MnlDevTelemetry: Finish setup",
+      text: "$(pulse) TeleMNL: Finish setup",
       tooltip: md([
-        "**MnlDevTelemetry setup is incomplete**",
+        "**TeleMNL setup is incomplete**",
         reason ?? "",
         "Click to finish. Running setup again is safe.",
       ]),
       command: "mnlDevTelemetry.enable",
       warning: true,
-      ariaLabel: "MnlDevTelemetry: setup incomplete, click to finish",
+      ariaLabel: "TeleMNL: setup incomplete, click to finish",
     };
   }
 
@@ -212,23 +212,23 @@ export function statusPresentation(
     return {
       text: `$(pulse) ${issueKey}`,
       tooltip: md([
-        `**MnlDevTelemetry: ${issueKey}**`,
+        `**TeleMNL: ${issueKey}**`,
         ...repoLine(input.repo, issueKey),
         "Click to open this task in the dashboard.",
         ...activeFooter(input),
       ]),
       command: "mnlDevTelemetry.openCurrentTask",
       warning: false,
-      ariaLabel: `MnlDevTelemetry: current task ${issueKey}`,
+      ariaLabel: `TeleMNL: current task ${issueKey}`,
     };
   }
 
   // On a branch, but its name carries no issue key — the nudge (brief §3.5).
   if (input.repo?.branch) {
     return {
-      text: "$(pulse) MnlDevTelemetry: no ticket",
+      text: "$(pulse) TeleMNL: no ticket",
       tooltip: md([
-        "**MnlDevTelemetry is running, but this branch has no issue key**",
+        "**TeleMNL is running, but this branch has no issue key**",
         ...repoLine(input.repo, null),
         BRANCH_NUDGE,
         "Time is still recorded. It's grouped by repo and branch instead of a ticket.",
@@ -236,20 +236,20 @@ export function statusPresentation(
       ]),
       command: "mnlDevTelemetry.openDashboard",
       warning: true,
-      ariaLabel: "MnlDevTelemetry: active, current branch has no issue key",
+      ariaLabel: "TeleMNL: active, current branch has no issue key",
     };
   }
 
   // Active, but nothing git-shaped is open (no folder, or not a repo).
   return {
-    text: "$(pulse) MnlDevTelemetry ✓",
+    text: "$(pulse) TeleMNL ✓",
     tooltip: md([
-      "**MnlDevTelemetry is active on this machine**",
+      "**TeleMNL is active on this machine**",
       "No git repository open in this window. Hooks apply to the whole machine, so commits anywhere still report.",
       ...activeFooter(input),
     ]),
     command: "mnlDevTelemetry.openDashboard",
     warning: false,
-    ariaLabel: "MnlDevTelemetry: active",
+    ariaLabel: "TeleMNL: active",
   };
 }

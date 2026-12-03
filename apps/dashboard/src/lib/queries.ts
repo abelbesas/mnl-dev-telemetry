@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { cache } from "react";
-import { generateAgentToken, hashAgentToken } from "@mnl-dev-telemetry/shared";
+import { generateAgentToken, hashAgentToken } from "@telemnl/shared";
 import { getDb } from "@/db";
 import {
   agentTokens,

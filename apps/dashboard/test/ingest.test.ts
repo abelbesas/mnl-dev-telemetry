@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IngestEvent } from "@mnl-dev-telemetry/shared";
+import type { IngestEvent } from "@telemnl/shared";
 import {
   dedupeEvents,
   parseBearerToken,

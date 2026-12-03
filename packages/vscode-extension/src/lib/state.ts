@@ -1,8 +1,8 @@
-import { HOOK_NAMES, type MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
+import { HOOK_NAMES, type TeleMNLStatus } from "@telemnl/setup";
 
 /**
- * "Is MnlDevTelemetry actually working on this machine?" — derived from the same
- * `getStatus()` the CLI prints, so the extension and `mnl-dev-telemetry-setup status`
+ * "Is TeleMNL actually working on this machine?" — derived from the same
+ * `getStatus()` the CLI prints, so the extension and `telemnl-setup status`
  * can never disagree.
  *
  * Pure (no `vscode`, no fs): the facts are extracted once, the verdict is a
@@ -30,7 +30,7 @@ export interface StateFacts {
   hookScriptsPresent: boolean;
 }
 
-export function factsFromStatus(status: MnlDevTelemetryStatus): StateFacts {
+export function factsFromStatus(status: TeleMNLStatus): StateFacts {
   return {
     hasCredentials: status.credentials !== null,
     hooksPathIsOurs: status.hooksPathIsOurs,
@@ -46,7 +46,7 @@ export function deriveSetupState(facts: StateFacts): SetupState {
 }
 
 /** Convenience for the common path: status → state. */
-export function setupStateFromStatus(status: MnlDevTelemetryStatus): SetupState {
+export function setupStateFromStatus(status: TeleMNLStatus): SetupState {
   return deriveSetupState(factsFromStatus(status));
 }
 
@@ -54,7 +54,7 @@ export function setupStateFromStatus(status: MnlDevTelemetryStatus): SetupState 
  * Why a `partial` install is partial, as a one-line human explanation. Returns
  * null for any other state.
  */
-export function partialReason(status: MnlDevTelemetryStatus): string | null {
+export function partialReason(status: TeleMNLStatus): string | null {
   if (setupStateFromStatus(status) !== "partial") return null;
   const facts = factsFromStatus(status);
   if (!facts.hasCredentials) {
@@ -64,6 +64,6 @@ export function partialReason(status: MnlDevTelemetryStatus): string | null {
     return "You have an agent token, but the git hook scripts are missing.";
   }
   return status.hooksPath
-    ? `You have an agent token, but global core.hooksPath points at ${status.hooksPath} instead of MnlDevTelemetry.`
-    : "You have an agent token, but global core.hooksPath is not set to MnlDevTelemetry.";
+    ? `You have an agent token, but global core.hooksPath points at ${status.hooksPath} instead of TeleMNL.`
+    : "You have an agent token, but global core.hooksPath is not set to TeleMNL.";
 }

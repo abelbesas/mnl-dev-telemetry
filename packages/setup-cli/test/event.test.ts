@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventSchema } from "@mnl-dev-telemetry/shared";
+import { eventSchema } from "@telemnl/shared";
 import {
   buildEvent,
   detectAiCoAuthor,

@@ -25,7 +25,7 @@ import {
  */
 
 export interface IngestClientOptions {
-  /** Dashboard base URL, e.g. `https://mnl-dev-telemetry.example.com`. */
+  /** Dashboard base URL, e.g. `https://telemnl.example.com`. */
   baseUrl: string;
   /** Agent bearer token. */
   token: string;

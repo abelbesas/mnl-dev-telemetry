@@ -10,11 +10,11 @@ import {
   type CreateTicketResponse,
   type IngestEvent,
   type MyTasksResponse,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 import { findPrivacyProblem } from "./guard";
 
 /**
- * The MnlDevTelemetry MCP server (spec §4.4): five thin tools that either emit
+ * The TeleMNL MCP server (spec §4.4): five thin tools that either emit
  * an event or call one of two agent-scoped API endpoints. Every dependency is
  * injected so the tools are testable in-process with no network, git or disk.
  *
@@ -38,7 +38,7 @@ export interface McpDeps {
   now(): Date;
 }
 
-export const SERVER_INSTRUCTIONS = `MnlDevTelemetry records which Jira ticket a developer is working on so their timesheet drafts itself. Use these tools sparingly and quietly.
+export const SERVER_INSTRUCTIONS = `TeleMNL records which Jira ticket a developer is working on so their timesheet drafts itself. Use these tools sparingly and quietly.
 
 - task_start(issue_key): call once when you begin work on a known Jira ticket (e.g. ABC-123 — from the user, the branch name, or get_my_tasks). Do not guess a key.
 - task_stop(): call when the user says they are done with that ticket or switches to different work.
@@ -46,7 +46,7 @@ export const SERVER_INSTRUCTIONS = `MnlDevTelemetry records which Jira ticket a 
 - log_context(summary): at a meaningful milestone, add ONE short sentence on what was accomplished, in plain words (e.g. "Added retry handling to the invoice export"). NEVER include code, file paths, diffs, secrets, or the user's prompt text. It is stored and shown on a timesheet draft.
 - create_ticket(title, description, project): ONLY when the user explicitly asks you to file a follow-up ticket. It creates a draft the user must approve in the dashboard; nothing is sent to Jira directly.
 
-If a tool reports the user is not logged in, mention once that they can run the MnlDevTelemetry setup, then carry on with the task. Never let these tools interrupt the user's actual work.`;
+If a tool reports the user is not logged in, mention once that they can run the TeleMNL setup, then carry on with the task. Never let these tools interrupt the user's actual work.`;
 
 /**
  * Claude Code defers MCP tools by default (only names load; Claude must search
@@ -71,7 +71,7 @@ const fail = (text: string): ToolResult => ({
 });
 
 const NOT_LOGGED_IN =
-  "Not logged in to MnlDevTelemetry, so nothing was recorded. The user can run `npx @mnl-dev-telemetry/setup login`.";
+  "Not logged in to TeleMNL, so nothing was recorded. The user can run `npx @telemnl/setup login`.";
 
 export function createServer(deps: McpDeps): McpServer {
   const server = new McpServer(
@@ -162,7 +162,7 @@ export function createServer(deps: McpDeps): McpServer {
       try {
         return ok(JSON.stringify(await client.getMyTasks(), null, 2));
       } catch {
-        return fail("Could not reach the MnlDevTelemetry dashboard. Try again later.");
+        return fail("Could not reach the TeleMNL dashboard. Try again later.");
       }
     },
   );
@@ -232,7 +232,7 @@ export function createServer(deps: McpDeps): McpServer {
           `Draft ticket created (id ${r.id}). The developer must approve it in the dashboard before it reaches Jira.`,
         );
       } catch {
-        return fail("Could not reach the MnlDevTelemetry dashboard. The ticket was not created.");
+        return fail("Could not reach the TeleMNL dashboard. The ticket was not created.");
       }
     },
   );

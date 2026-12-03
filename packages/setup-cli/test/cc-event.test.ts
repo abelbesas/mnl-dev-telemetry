@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventSchema, HEARTBEAT_INTERVAL_MINUTES } from "@mnl-dev-telemetry/shared";
+import { eventSchema, HEARTBEAT_INTERVAL_MINUTES } from "@telemnl/shared";
 import {
   buildCcEvent,
   buildSessionContext,

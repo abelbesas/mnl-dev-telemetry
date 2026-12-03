@@ -47,7 +47,7 @@ export function GenerateTokenForm({
           {state.token}
           <div className="muted" style={{ marginTop: "0.4rem" }}>
             Copy this now. It is only shown once. Give it to{" "}
-            <code>npx @mnl-dev-telemetry/setup</code> on the dev machine.
+            <code>npx @telemnl/setup</code> on the dev machine.
           </div>
         </div>
       ) : null}

@@ -10,7 +10,7 @@ coverage/
 .env.*
 !.env.example
 
-# MnlDevTelemetry agent spool (dev machine, never committed)
+# TeleMNL agent spool (dev machine, never committed)
 .devpulse-spool/
 
 # OS / editor

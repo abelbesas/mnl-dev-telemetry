@@ -1,4 +1,4 @@
-import { extractIssueKey, type IngestEvent } from "@mnl-dev-telemetry/shared";
+import { extractIssueKey, type IngestEvent } from "@telemnl/shared";
 
 /**
  * Pure event construction for the git hooks. All git/OS access is done by the

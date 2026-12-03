@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
-import { IngestClient } from "@mnl-dev-telemetry/shared";
-import { readCredentials, mnlDevTelemetryPaths } from "@mnl-dev-telemetry/setup";
+import { IngestClient } from "@telemnl/shared";
+import { readCredentials, teleMnlPaths } from "@telemnl/setup";
 import type { GitContext } from "./git-context";
 import {
   HEARTBEAT_INTERVAL_MS,
@@ -92,7 +92,7 @@ export class HeartbeatSender implements vscode.Disposable {
   async tick(): Promise<void> {
     if (this.sending) return;
 
-    const paths = mnlDevTelemetryPaths();
+    const paths = teleMnlPaths();
     const creds = readCredentials(paths.credentials);
     const repo = await this.git.getRepoContext();
 

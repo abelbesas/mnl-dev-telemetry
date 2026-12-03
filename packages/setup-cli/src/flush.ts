@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import type { MnlDevTelemetryPaths } from "./paths";
+import type { TeleMNLPaths } from "./paths";
 
 /**
  * Start `node ~/.devpulse/agent.js flush` fully detached and return immediately.
@@ -9,7 +9,7 @@ import type { MnlDevTelemetryPaths } from "./paths";
  * installed or the spawn fails — the events are already safe in the spool, so
  * the next hook or commit will flush them instead.
  */
-export function spawnBackgroundFlush(paths: MnlDevTelemetryPaths): boolean {
+export function spawnBackgroundFlush(paths: TeleMNLPaths): boolean {
   try {
     if (!fs.existsSync(paths.agentJs)) return false;
     const child = spawn(process.execPath, [paths.agentJs, "flush"], {

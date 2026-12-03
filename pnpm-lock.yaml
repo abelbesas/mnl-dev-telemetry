@@ -17,7 +17,7 @@ importers:
 
   apps/dashboard:
     dependencies:
-      '@mnl-dev-telemetry/shared':
+      '@telemnl/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       drizzle-orm:
@@ -69,10 +69,10 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@mnl-dev-telemetry/setup':
+      '@telemnl/setup':
         specifier: workspace:*
         version: link:../setup-cli
-      '@mnl-dev-telemetry/shared':
+      '@telemnl/shared':
         specifier: workspace:*
         version: link:../shared
       '@modelcontextprotocol/server':
@@ -100,7 +100,7 @@ importers:
 
   packages/setup-cli:
     dependencies:
-      '@mnl-dev-telemetry/shared':
+      '@telemnl/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
@@ -135,14 +135,14 @@ importers:
 
   packages/vscode-extension:
     dependencies:
-      '@mnl-dev-telemetry/setup':
+      '@telemnl/setup':
         specifier: workspace:*
         version: link:../setup-cli
-      '@mnl-dev-telemetry/shared':
+      '@telemnl/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
-      '@mnl-dev-telemetry/mcp':
+      '@telemnl/mcp':
         specifier: workspace:*
         version: link:../mcp-server
       '@types/node':

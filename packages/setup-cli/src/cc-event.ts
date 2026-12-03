@@ -2,7 +2,7 @@ import {
   HEARTBEAT_INTERVAL_MINUTES,
   extractIssueKey,
   type IngestEvent,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 
 /**
  * Pure event construction for the Claude Code hooks (spec §4.4, Phase 3).
@@ -146,7 +146,7 @@ export function buildSessionContext(ctx: CcRepoContext): string {
       : `The current git branch is \`${ctx.branch}\` and does not name a ticket, so the ticket must come from the conversation.`
     : "";
   return [
-    "MnlDevTelemetry is recording this session's time against Jira tickets (metadata only). Its tools task_start, task_stop, log_context and get_my_tasks are available.",
+    "TeleMNL is recording this session's time against Jira tickets (metadata only). Its tools task_start, task_stop, log_context and get_my_tasks are available.",
     "- When work on a ticket begins, call task_start once with its Jira key. Find the key from a key the user mentions or implies, the git branch, or get_my_tasks. Never guess a key; if none can be identified, skip it.",
     where ? `- ${where}` : "",
     "- If the user moves to a different ticket, call task_stop and then task_start for the new one.",

@@ -6,7 +6,7 @@ remote VM with none of this installed).
 
 ## What shipped
 
-- `packages/mcp-server` (`@mnl-dev-telemetry/mcp`) — stdio MCP server, five tools,
+- `packages/mcp-server` (`@telemnl/mcp`) — stdio MCP server, five tools,
   bundled to one self-contained `dist/mcp.mjs`.
 - Claude Code hooks (`SessionStart`, `SessionEnd`, `Stop`) written into
   `~/.claude/settings.json` by the setup CLI; handled by `agent.js cc <Event>`.

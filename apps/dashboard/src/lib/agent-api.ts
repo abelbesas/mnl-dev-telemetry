@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, gte, lt, isNotNull } from "drizzle-orm";
-import type { MyTasksResponse, CreateTicketRequest } from "@mnl-dev-telemetry/shared";
+import type { MyTasksResponse, CreateTicketRequest } from "@telemnl/shared";
 import { getDb } from "@/db";
 import {
   events,

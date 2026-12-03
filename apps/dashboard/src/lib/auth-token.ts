@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { hashAgentToken } from "@mnl-dev-telemetry/shared";
+import { hashAgentToken } from "@telemnl/shared";
 import { getDb } from "@/db";
 import { agentTokens, type AgentTokenRow } from "@/db/schema";
 

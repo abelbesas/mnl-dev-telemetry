@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { MnlDevTelemetryPaths } from "./paths";
+import type { TeleMNLPaths } from "./paths";
 import { HOOK_NAMES, hookScript } from "./hook-scripts";
 
 /**
@@ -9,7 +9,7 @@ import { HOOK_NAMES, hookScript } from "./hook-scripts";
  */
 
 /** Write the three hook scripts (0755) into `~/.devpulse/hooks/`. */
-export function installHookScripts(paths: MnlDevTelemetryPaths): void {
+export function installHookScripts(paths: TeleMNLPaths): void {
   fs.mkdirSync(paths.hooksDir, { recursive: true });
   for (const name of HOOK_NAMES) {
     const file = path.join(paths.hooksDir, name);
@@ -19,13 +19,13 @@ export function installHookScripts(paths: MnlDevTelemetryPaths): void {
 }
 
 /** Copy the bundled agent.js (sibling of the running CLI) to `~/.devpulse`. */
-export function installAgent(paths: MnlDevTelemetryPaths, agentSource: string): void {
+export function installAgent(paths: TeleMNLPaths, agentSource: string): void {
   fs.mkdirSync(paths.home, { recursive: true });
   fs.copyFileSync(agentSource, paths.agentJs);
 }
 
 /** Copy the bundled MCP server to `~/.devpulse/mcp.mjs`. False when the bundle is absent. */
-export function installMcpServer(paths: MnlDevTelemetryPaths, mcpSource: string): boolean {
+export function installMcpServer(paths: TeleMNLPaths, mcpSource: string): boolean {
   if (!fs.existsSync(mcpSource)) return false;
   fs.mkdirSync(paths.home, { recursive: true });
   fs.copyFileSync(mcpSource, paths.mcpJs);
@@ -33,13 +33,13 @@ export function installMcpServer(paths: MnlDevTelemetryPaths, mcpSource: string)
 }
 
 /** Remove installed hook scripts + agent (leaves credentials/spool alone). */
-export function removeHookScripts(paths: MnlDevTelemetryPaths): void {
+export function removeHookScripts(paths: TeleMNLPaths): void {
   fs.rmSync(paths.hooksDir, { recursive: true, force: true });
   fs.rmSync(paths.agentJs, { force: true });
   fs.rmSync(paths.mcpJs, { force: true });
 }
 
-export function installedHooks(paths: MnlDevTelemetryPaths): string[] {
+export function installedHooks(paths: TeleMNLPaths): string[] {
   return HOOK_NAMES.filter((name) =>
     fs.existsSync(path.join(paths.hooksDir, name)),
   );

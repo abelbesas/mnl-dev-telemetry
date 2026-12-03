@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { eventSchema, type IngestEvent } from "@mnl-dev-telemetry/shared";
+import { eventSchema, type IngestEvent } from "@telemnl/shared";
 import { createServer, SERVER_INSTRUCTIONS, type McpDeps } from "../src/server";
 
 function harness(over: Partial<McpDeps> = {}) {

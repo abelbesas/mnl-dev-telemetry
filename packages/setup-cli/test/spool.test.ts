@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IngestEvent } from "@mnl-dev-telemetry/shared";
+import type { IngestEvent } from "@telemnl/shared";
 import { flushSpool, SPOOL_CAP } from "../src/spool";
 
 function ev(n: number): IngestEvent {

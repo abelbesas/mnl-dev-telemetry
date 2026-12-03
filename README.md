@@ -1,6 +1,6 @@
 <img src="docs/img/mnl-telemetry-logo.png" width="72" height="72" alt="" align="left" />
 
-# MnlDevTelemetry
+# TeleMNL
 
 <br clear="left"/>
 
@@ -13,8 +13,8 @@ Full spec: [`docs/devpulse-mvp-brief.md`](docs/devpulse-mvp-brief.md). test
 ```
 apps/dashboard/            Next.js app — UI + ingestion/auth/cron API routes, Drizzle schema
 packages/shared/           zod event schemas, issue-key regex, API client (the contract)
-packages/setup-cli/        npx @mnl-dev-telemetry/setup — device-auth login, global git hooks, event agent
-packages/vscode-extension/ MnlDevTelemetry for VS Code / Cursor — one-click setup, current task in the status bar, presence heartbeats
+packages/setup-cli/        npx @telemnl/setup — device-auth login, global git hooks, event agent
+packages/vscode-extension/ TeleMNL for VS Code / Cursor — one-click setup, current task in the status bar, presence heartbeats
 infra/                     docker-compose.yml (local Postgres)
 docs/                      spec, phase notes, deployment + testing guides
 ```
@@ -42,7 +42,7 @@ cp .env.example apps/dashboard/.env   # Next + db scripts read .env from apps/da
                               # set AUTH_SECRET, DEV_LOGIN_ENABLED=true for local
 pnpm db:up && pnpm db:migrate
 pnpm db:seed:demo             # 3 devs + 1 lead, ~2.5 weeks of events
-pnpm --filter @mnl-dev-telemetry/dashboard dev   # http://localhost:3000
+pnpm --filter @telemnl/dashboard dev   # http://localhost:3000
 ```
 
 Sign in with dev login as `alice@mnl-dev-telemetry.local` (dev view) or `dana@mnl-dev-telemetry.local` (lead view). The demo walkthrough is at the end of `docs/phase-4-notes.md`.

@@ -1,4 +1,4 @@
-# MnlDevTelemetry — MVP Build Brief
+# TeleMNL — MVP Build Brief
 
 A client-agnostic developer telemetry platform. It measures actual task time (and AI involvement) by instrumenting **our developers' machines and tools**, never the client's repos, workflows, or Jira. Data flows into our own platform; Jira/Tempo receive human-approved worklogs at the end.
 
@@ -15,7 +15,7 @@ This document is the working spec for building the MVP with Claude Code. Read it
 **Repository layout** (pnpm workspaces + Turborepo):
 
 ```
-mnl-dev-telemetry/
+telemnl/
 ├── CLAUDE.md                  # session ground rules (template in §9)
 ├── docs/
 │   └── devpulse-mvp-brief.md  # this file
@@ -23,8 +23,8 @@ mnl-dev-telemetry/
 │   └── dashboard/             # Next.js app: UI + all API routes (ingestion + sync)
 ├── packages/
 │   ├── shared/                # zod schemas, event types, API client — single source of truth
-│   ├── mcp-server/            # @mnl-dev-telemetry/mcp — MCP server + Claude Code hook scripts
-│   └── setup-cli/             # npx @mnl-dev-telemetry/setup — token, git hooks, MCP config installer
+│   ├── mcp-server/            # @telemnl/mcp — MCP server + Claude Code hook scripts
+│   └── setup-cli/             # npx @telemnl/setup — token, git hooks, MCP config installer
 └── infra/
     └── docker-compose.yml     # local Postgres
 ```
@@ -95,13 +95,13 @@ Turns raw events into `task_sessions`. MVP algorithm, run on a schedule (cron ro
 
 ### 4.3 Git hooks + setup CLI (`packages/setup-cli`)
 
-`npx @mnl-dev-telemetry/setup` does, idempotently:
+`npx @telemnl/setup` does, idempotently:
 
 1. Device-auth style login: prints a dashboard URL + code; on approval the CLI receives an agent token; stores it in `~/.devpulse/credentials` (0600).
 2. Writes hook scripts to `~/.devpulse/hooks/` and sets global `core.hooksPath`. Hooks handled: `post-commit`, `post-checkout` (branch switch), `pre-push`. Each hook execs `node ~/.devpulse/agent.js <type>`, which builds the event (repo basename, branch, issue key, diff stats via `git diff --shortstat`) and POSTs it. **Fire-and-forget, backgrounded, with a local spool file on failure** (retried next invocation) — a hook must never block or break a dev's commit, even fully offline. *(Revised: the Claude Code hooks and MCP tools are spool-first — they write locally and a detached `agent.js flush` delivers with a 15s budget — because the API can take 2–3s from far regions; see `docs/phase-3-notes.md`.)*
 3. Copies the bundled MCP server to `~/.devpulse/mcp.mjs` and registers it: for Claude Code via `claude mcp add --scope user` (user-scope servers live in `~/.claude.json`, which Claude Code owns — the CLI is the supported way in; if `claude` isn't on PATH the installer prints the exact command), for Cursor by merging into `~/.cursor/mcp.json` when `~/.cursor` exists.
 4. Merges Claude Code hooks into `~/.claude/settings.json` (§4.4). Idempotent: re-running `install` adds only what's missing, so an existing install upgrades in place — no uninstall needed.
-5. `npx @mnl-dev-telemetry/setup status` prints what's installed, token label, last event sent. `--uninstall` reverses everything.
+5. `npx @telemnl/setup status` prints what's installed, token label, last event sent. `--uninstall` reverses everything.
 
 Edge case to handle: devs who already use `core.hooksPath` or husky — our hook scripts must chain-call any pre-existing hooks path if one was set (store the old value, exec it after ours).
 
@@ -219,7 +219,7 @@ Per-user Jira OAuth (link/unlink in Settings); estimate pull-down; nightly draft
 ## 9. CLAUDE.md template (place at repo root)
 
 ```md
-# MnlDevTelemetry
+# TeleMNL
 Client-agnostic dev telemetry. Full spec: docs/devpulse-mvp-brief.md — read it first.
 
 ## Rules

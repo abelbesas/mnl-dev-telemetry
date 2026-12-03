@@ -1,5 +1,5 @@
-# Everything the VSIX doesn't need. dist/extension.js + dist/agent.js are the
-# only code that ships (both self-contained bundles).
+# Everything the VSIX doesn't need. dist/extension.js, dist/agent.js and
+# dist/mcp.mjs are the only code that ships (all self-contained bundles).
 .vscode/**
 .vscode-test/**
 .turbo/**

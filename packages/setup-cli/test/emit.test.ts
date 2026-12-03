@@ -2,9 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { IngestEvent } from "@mnl-dev-telemetry/shared";
+import type { IngestEvent } from "@telemnl/shared";
 import { emitEvents, enqueueEvents, flushPending } from "../src/emit";
-import { mnlDevTelemetryPaths } from "../src/paths";
+import { teleMnlPaths } from "../src/paths";
 import { readSpool } from "../src/spool";
 
 const ev = (n: number): IngestEvent => ({
@@ -17,7 +17,7 @@ const ev = (n: number): IngestEvent => ({
 
 describe("emitEvents", () => {
   const paths = () =>
-    mnlDevTelemetryPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-emit-")));
+    teleMnlPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-emit-")));
   const creds = { baseUrl: "http://x", token: "dp_t" };
 
   it("does nothing and spools nothing when logged out", async () => {
@@ -49,7 +49,7 @@ describe("emitEvents", () => {
 });
 
 describe("emitEvents under concurrency (the spool race)", () => {
-  const mk = () => mnlDevTelemetryPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-race-")));
+  const mk = () => teleMnlPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-race-")));
   const creds = { baseUrl: "http://x", token: "dp_t" };
 
   it("loses nothing when many processes fail to send at once", async () => {
@@ -102,7 +102,7 @@ describe("emitEvents under concurrency (the spool race)", () => {
 });
 
 describe("enqueueEvents + flushPending (hooks never wait on the network)", () => {
-  const mk = () => mnlDevTelemetryPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-enq-")));
+  const mk = () => teleMnlPaths(fs.mkdtempSync(path.join(os.tmpdir(), "mnl-enq-")));
   const creds = { baseUrl: "http://x", token: "dp_t" };
 
   it("is a no-op when logged out", async () => {

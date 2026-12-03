@@ -162,7 +162,7 @@ pnpm test                # 82 tests (21 shared, 37 dashboard, 24 setup-cli)
 # Dashboard needs AUTH_SECRET + a login method in apps/dashboard/.env:
 #   AUTH_SECRET=$(openssl rand -base64 32)
 #   DEV_LOGIN_ENABLED=true            # demo login (no Google needed)
-pnpm --filter @mnl-dev-telemetry/dashboard dev
+pnpm --filter @telemnl/dashboard dev
 ```
 
 ## Acceptance — verified
@@ -204,7 +204,7 @@ pnpm db:seed:demo
 # 2. ensure apps/dashboard/.env has:
 #      AUTH_SECRET=<openssl rand -base64 32>
 #      DEV_LOGIN_ENABLED=true
-pnpm --filter @mnl-dev-telemetry/dashboard dev     # http://localhost:3000
+pnpm --filter @telemnl/dashboard dev     # http://localhost:3000
 ```
 
 Then, in the browser:
@@ -226,7 +226,7 @@ Then, in the browser:
 4. **Settings** → issue an agent token (shown once) and revoke one; adjust
    working hours (drives the stitcher's clamp on the next run).
 5. **Activate device** → the SSO-gated screen a dev uses to authorize
-   `npx @mnl-dev-telemetry/setup` (replaces the Phase-2 curl).
+   `npx @telemnl/setup` (replaces the Phase-2 curl).
 
 To show the stitcher re-running deterministically:
 `curl -X POST localhost:3000/api/cron/stitch` (safe to run repeatedly).

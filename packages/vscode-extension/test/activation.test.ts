@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
-import { runInstall } from "@mnl-dev-telemetry/setup";
+import { runInstall } from "@telemnl/setup";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFakeVscode, type FakeVscode } from "./fake-vscode";
 
@@ -20,7 +20,7 @@ import { createFakeVscode, type FakeVscode } from "./fake-vscode";
  * saying, and the first-run notification.
  *
  * `DEVPULSE_HOME` / `GIT_CONFIG_GLOBAL` are pointed at a scratch dir so nothing
- * here reads or writes the developer's real MnlDevTelemetry install or git config.
+ * here reads or writes the developer's real TeleMNL install or git config.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,7 @@ async function settle(): Promise<void> {
 }
 
 beforeAll(async () => {
-  scratch = fs.mkdtempSync(path.join(os.tmpdir(), "mnl-dev-telemetry-vsix-test-"));
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), "telemnl-vsix-test-"));
   bundlePath = path.join(scratch, "extension.cjs");
   await build({
     entryPoints: [path.join(here, "..", "src", "extension.ts")],
@@ -134,7 +134,7 @@ describe("activation", () => {
     expect(elapsedMs).toBeLessThan(100);
     // Nothing has touched ~/.devpulse yet — state detection is deferred.
     expect(fs.existsSync(path.join(scratch, "home"))).toBe(false);
-    expect(fake.__statusBar[0]?.text).toBe("$(pulse) MnlDevTelemetry");
+    expect(fake.__statusBar[0]?.text).toBe("$(pulse) TeleMNL");
   });
 
   it("shows the status bar item and registers every command", () => {
@@ -157,10 +157,10 @@ describe("activation", () => {
     ext.activate(fakeContext());
     await settle();
 
-    expect(fake.__statusBar[0]?.text).toBe("$(pulse) MnlDevTelemetry: Set up");
+    expect(fake.__statusBar[0]?.text).toBe("$(pulse) TeleMNL: Set up");
     expect(fake.__statusBar[0]?.command).toBe("mnlDevTelemetry.enable");
-    const welcome = fake.__messages.find((m) => /Enable MnlDevTelemetry/.test(m.message));
-    expect(welcome?.items).toContain("Enable MnlDevTelemetry");
+    const welcome = fake.__messages.find((m) => /Turn on TeleMNL/.test(m.message));
+    expect(welcome?.items).toContain("Enable TeleMNL");
   });
 
   it("respects a dismissed welcome notification", async () => {
@@ -171,7 +171,7 @@ describe("activation", () => {
 
     expect(fake.__messages).toHaveLength(0);
     // Status bar still updates — only the nagging is suppressed.
-    expect(fake.__statusBar[0]?.text).toBe("$(pulse) MnlDevTelemetry: Set up");
+    expect(fake.__statusBar[0]?.text).toBe("$(pulse) TeleMNL: Set up");
   });
 
   it("opens the configured dashboard from the palette command", async () => {
@@ -293,7 +293,7 @@ describe("an installed machine, in a repo", () => {
     // Re-checking state is what a git event (or the focus/interval tick) drives.
     await fake.__commands.get("mnlDevTelemetry.status")?.();
 
-    expect(fake.__statusBar[0]?.text).toBe("$(pulse) MnlDevTelemetry: no ticket");
+    expect(fake.__statusBar[0]?.text).toBe("$(pulse) TeleMNL: no ticket");
     expect(fake.__statusBar[0]?.backgroundColor).toEqual({
       id: "statusBarItem.warningBackground",
     });
@@ -311,7 +311,7 @@ describe("an installed machine, in a repo", () => {
     const text = fake.__output.join("\n");
     expect(text).toContain("state:            active");
     expect(text).toContain("post-commit, post-checkout, pre-push");
-    expect(text).toContain("← MnlDevTelemetry");
+    expect(text).toContain("← TeleMNL");
     expect(text).not.toContain("scratch-token");
   });
 
@@ -339,7 +339,7 @@ describe("uninstall from the palette", () => {
 
   beforeEach(async () => {
     const home = process.env.DEVPULSE_HOME!;
-    // A dev who already had a global hooks path (husky, custom) before MnlDevTelemetry.
+    // A dev who already had a global hooks path (husky, custom) before TeleMNL.
     fs.writeFileSync(
       process.env.GIT_CONFIG_GLOBAL!,
       `[core]\n\thooksPath = ${PRIOR_HOOKS_PATH}\n`,
@@ -365,9 +365,9 @@ describe("uninstall from the palette", () => {
     const ext = loadExtension();
     ext.activate(fakeContext());
     await settle();
-    expect(fake.__statusBar[0]?.text).not.toBe("$(pulse) MnlDevTelemetry: Set up");
+    expect(fake.__statusBar[0]?.text).not.toBe("$(pulse) TeleMNL: Set up");
 
-    fake.__answer(/Remove MnlDevTelemetry/, "Uninstall");
+    fake.__answer(/Remove TeleMNL/, "Uninstall");
     await fake.__commands.get("mnlDevTelemetry.uninstall")?.();
 
     expect(fs.readFileSync(process.env.GIT_CONFIG_GLOBAL!, "utf8")).toContain(
@@ -375,7 +375,7 @@ describe("uninstall from the palette", () => {
     );
     expect(fs.existsSync(path.join(home, "credentials"))).toBe(false);
     expect(fs.existsSync(path.join(home, "hooks"))).toBe(false);
-    expect(fake.__statusBar[0]?.text).toBe("$(pulse) MnlDevTelemetry: Set up");
+    expect(fake.__statusBar[0]?.text).toBe("$(pulse) TeleMNL: Set up");
 
     // Uninstalling must also silence heartbeats, not just the status bar.
     fake.__output.length = 0;

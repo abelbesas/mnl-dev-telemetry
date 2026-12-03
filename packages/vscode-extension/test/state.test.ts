@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
+import type { TeleMNLStatus } from "@telemnl/setup";
 import {
   deriveSetupState,
   factsFromStatus,
@@ -10,12 +10,12 @@ import {
 /**
  * Acceptance (brief §6): "unit tests for any pure logic added (state
  * detection)". These encode when the extension believes telemetry is actually
- * flowing — the same question `mnl-dev-telemetry-setup status` answers.
+ * flowing — the same question `telemnl-setup status` answers.
  */
 
 const OURS = "/home/dev/.devpulse/hooks";
 
-function status(overrides: Partial<MnlDevTelemetryStatus> = {}): MnlDevTelemetryStatus {
+function status(overrides: Partial<TeleMNLStatus> = {}): TeleMNLStatus {
   return {
     home: "/home/dev/.devpulse",
     credentials: { token: "t", baseUrl: "https://dash.example", label: "laptop" },
@@ -122,7 +122,7 @@ describe("partialReason", () => {
 
   it("names an unset hooks path", () => {
     const s = status({ hooksPathIsOurs: false, hooksPath: null });
-    expect(partialReason(s)).toContain("not set to MnlDevTelemetry");
+    expect(partialReason(s)).toContain("not set to TeleMNL");
   });
 
   it("names missing hook scripts", () => {

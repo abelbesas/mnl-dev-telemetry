@@ -2,7 +2,7 @@ import {
   HEARTBEAT_IDLE_MINUTES,
   HEARTBEAT_INTERVAL_MINUTES,
   STITCH_GAP_MINUTES,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 import type { RepoContext } from "./presentation";
 
 /**

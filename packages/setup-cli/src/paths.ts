@@ -2,18 +2,18 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * All MnlDevTelemetry client state lives under a single home directory
+ * All TeleMNL client state lives under a single home directory
  * (`~/.devpulse` by default; override with `$DEVPULSE_HOME` for tests). Hooks
  * are installed here — NEVER into a repo's `.git/hooks` (spec §2, constraint 1).
  */
 
-export function mnlDevTelemetryHome(): string {
+export function teleMnlHome(): string {
   const override = process.env.DEVPULSE_HOME;
   if (override && override.trim() !== "") return override;
   return path.join(os.homedir(), ".devpulse");
 }
 
-export interface MnlDevTelemetryPaths {
+export interface TeleMNLPaths {
   home: string;
   credentials: string;
   agentJs: string;
@@ -29,7 +29,7 @@ export interface MnlDevTelemetryPaths {
   ccLastHook: string;
 }
 
-export function mnlDevTelemetryPaths(home = mnlDevTelemetryHome()): MnlDevTelemetryPaths {
+export function teleMnlPaths(home = teleMnlHome()): TeleMNLPaths {
   return {
     home,
     credentials: path.join(home, "credentials"),

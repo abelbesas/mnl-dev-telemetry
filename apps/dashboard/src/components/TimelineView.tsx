@@ -231,7 +231,7 @@ export function TimelineView({
                   ? "Clear the filters to see them."
                   : !allTime
                     ? `Nothing in the last ${windowDays} days. Switch to All time to see older work.`
-                    : "Make a commit on a machine with MnlDevTelemetry set up (or run the demo seed) and your timeline will fill in."}
+                    : "Make a commit on a machine with TeleMNL set up (or run the demo seed) and your timeline will fill in."}
               </div>
             ) : null}
 

@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { getStatus, type MnlDevTelemetryStatus } from "@mnl-dev-telemetry/setup";
+import { getStatus, type TeleMNLStatus } from "@telemnl/setup";
 import { GitContext } from "./git-context";
 import { HeartbeatSender } from "./heartbeat";
 import {
@@ -16,11 +16,11 @@ import {
   timelineUrl,
 } from "./lib/urls";
 import { runEnableFlow, runUninstallFlow } from "./setup-flow";
-import { MnlDevTelemetryStatusBar } from "./status-bar";
+import { TeleMNLStatusBar } from "./status-bar";
 
 /**
- * MnlDevTelemetry for VS Code / Cursor (docs/phase-6-extension-brief.md). For setup and
- * visibility it is a thin wrapper around `@mnl-dev-telemetry/setup`; the one thing it
+ * TeleMNL for VS Code / Cursor (docs/phase-6-extension-brief.md). For setup and
+ * visibility it is a thin wrapper around `@telemnl/setup`; the one thing it
  * sends on its own is a presence heartbeat (`heartbeat.ts`, §4a), which is what
  * stops sessions from starting at the first commit and ending at the last.
  *
@@ -38,19 +38,19 @@ const REFRESH_INTERVAL_MS = 60_000;
 
 function dashboardUrlSetting(): string {
   return normalizeDashboardUrl(
-    vscode.workspace.getConfiguration("mnlDevTelemetry").get<string>("dashboardUrl"),
+    vscode.workspace.getConfiguration("teleMnl").get<string>("dashboardUrl"),
   );
 }
 
-class MnlDevTelemetry implements vscode.Disposable {
+class TeleMNL implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
-  private readonly statusBar = new MnlDevTelemetryStatusBar();
+  private readonly statusBar = new TeleMNLStatusBar();
   private readonly git = new GitContext();
   private readonly channel: vscode.OutputChannel;
   private readonly heartbeat: HeartbeatSender;
 
   private state: PresentationState = "checking";
-  private status: MnlDevTelemetryStatus | null = null;
+  private status: TeleMNLStatus | null = null;
   private repo: RepoContext | null = null;
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,7 +58,7 @@ class MnlDevTelemetry implements vscode.Disposable {
   private refreshQueued = false;
 
   constructor(private readonly context: vscode.ExtensionContext) {
-    this.channel = vscode.window.createOutputChannel("MnlDevTelemetry");
+    this.channel = vscode.window.createOutputChannel("TeleMNL");
     // Constructed here (cheap — it only subscribes to editor events) but not
     // started until state detection confirms the machine is set up.
     this.heartbeat = new HeartbeatSender(this.git, this.channel);
@@ -137,7 +137,7 @@ class MnlDevTelemetry implements vscode.Disposable {
         this.state = setupStateFromStatus(this.status);
       } catch (err) {
         this.channel.appendLine(
-          `! could not read MnlDevTelemetry state: ${
+          `! could not read TeleMNL state: ${
             err instanceof Error ? err.message : String(err)
           }`,
         );
@@ -182,14 +182,14 @@ class MnlDevTelemetry implements vscode.Disposable {
 
     if (result.cancelled) {
       void vscode.window.showInformationMessage(
-        "MnlDevTelemetry setup cancelled. Run “MnlDevTelemetry: Enable MnlDevTelemetry on this machine” whenever you're ready.",
+        "TeleMNL setup cancelled. Run “TeleMNL: Enable on this machine” when you're ready.",
       );
       return;
     }
     if (!result.ok) return;
 
     const choice = await vscode.window.showInformationMessage(
-      "MnlDevTelemetry is active. Commits, branch switches and pushes now report metadata only, never code.",
+      "TeleMNL is active. Commits, branch switches and pushes (and Claude Code sessions) now report metadata only, never code.",
       "Open dashboard",
     );
     if (choice === "Open dashboard") await this.openDashboard();
@@ -226,7 +226,7 @@ class MnlDevTelemetry implements vscode.Disposable {
   private async showStatusReport(): Promise<void> {
     await this.refresh();
     if (!this.status) {
-      void vscode.window.showWarningMessage("MnlDevTelemetry: could not read local state.");
+      void vscode.window.showWarningMessage("TeleMNL: could not read local state.");
       return;
     }
     this.channel.appendLine("");
@@ -251,13 +251,13 @@ class MnlDevTelemetry implements vscode.Disposable {
 
     const choice = await vscode.window.showInformationMessage(
       this.state === "partial"
-        ? "MnlDevTelemetry setup is incomplete on this machine. Finish it to start reporting time against your tickets."
-        : "Enable MnlDevTelemetry to track task time automatically? You approve once in the browser; only metadata (repo, branch, ticket, diff counts) is ever sent, never code.",
-      "Enable MnlDevTelemetry",
+        ? "TeleMNL setup is incomplete on this machine. Finish it to start logging time against your tickets."
+        : "Turn on TeleMNL to log time against your tickets automatically? You sign in once in the browser. It only sends metadata (repo, branch, ticket, diff counts), never code.",
+      "Enable TeleMNL",
       "Not now",
       "Don't ask again",
     );
-    if (choice === "Enable MnlDevTelemetry") {
+    if (choice === "Enable TeleMNL") {
       await this.enable();
     } else if (choice === "Don't ask again") {
       await this.context.globalState.update(WELCOME_DISMISSED_KEY, true);
@@ -266,14 +266,14 @@ class MnlDevTelemetry implements vscode.Disposable {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  const mnlDevTelemetry = new MnlDevTelemetry(context);
-  mnlDevTelemetry.wireCommands();
-  context.subscriptions.push(mnlDevTelemetry);
+  const teleMnl = new TeleMNL(context);
+  teleMnl.wireCommands();
+  context.subscriptions.push(teleMnl);
 
   // Everything that touches fs, git or the network happens after activation
   // returns, so the extension host is never blocked at startup (brief §6).
   setTimeout(() => {
-    void mnlDevTelemetry.start();
+    void teleMnl.start();
   }, 0);
 }
 

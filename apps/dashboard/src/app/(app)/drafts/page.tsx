@@ -365,7 +365,7 @@ export default async function DraftsPage({
             <div className="gt-empty">
               <strong>No drafts in the last {WINDOW_DAYS} days</strong>
               Drafts are built from your tracked sessions. Make a commit on a
-              machine with MnlDevTelemetry set up (or run the demo seed), then
+              machine with TeleMNL set up (or run the demo seed), then
               reload.
             </div>
           ) : null}

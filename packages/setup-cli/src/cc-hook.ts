@@ -12,7 +12,7 @@ import { readCredentials } from "./credentials";
 import { enqueueEvents } from "./emit";
 import { spawnBackgroundFlush } from "./flush";
 import { repoContext } from "./git";
-import { mnlDevTelemetryPaths } from "./paths";
+import { teleMnlPaths } from "./paths";
 
 /**
  * Entry point for `node ~/.devpulse/agent.js cc <HookEvent>`, run by Claude
@@ -55,7 +55,7 @@ export async function runClaudeCodeHook(name: string | undefined): Promise<void>
   if (!name || !CC_HOOK_EVENTS.includes(name as CcHookEvent)) return;
   const hook = name as CcHookEvent;
 
-  const paths = mnlDevTelemetryPaths();
+  const paths = teleMnlPaths();
   const rawStdin = await readStdin(STDIN_BUDGET_MS);
   const input = parseCcHookInput(rawStdin);
   const ctx = repoContext(input.cwd);

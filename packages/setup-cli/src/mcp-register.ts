@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * Registering the MnlDevTelemetry MCP server with the editors (spec §4.3 item 3).
+ * Registering the TeleMNL MCP server with the editors (spec §4.3 item 3).
  *
  * Claude Code: user-scope servers live in `~/.claude.json`, a file Claude Code
  * "writes for itself" — the docs direct you to the CLI, so we shell out to

@@ -6,7 +6,7 @@ import type { StatusPresentation } from "./lib/presentation";
  * StatusBarItem. All the rules about *what* to show live in
  * `lib/presentation.ts` so they can be tested without an extension host.
  */
-export class MnlDevTelemetryStatusBar implements vscode.Disposable {
+export class TeleMNLStatusBar implements vscode.Disposable {
   private readonly item: vscode.StatusBarItem;
 
   constructor() {
@@ -15,7 +15,7 @@ export class MnlDevTelemetryStatusBar implements vscode.Disposable {
       vscode.StatusBarAlignment.Right,
       100,
     );
-    this.item.name = "MnlDevTelemetry";
+    this.item.name = "TeleMNL";
     this.item.show();
   }
 

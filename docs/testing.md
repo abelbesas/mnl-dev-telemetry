@@ -1,4 +1,4 @@
-# Testing MnlDevTelemetry locally
+# Testing TeleMNL locally
 
 How to run and manually verify the platform on your machine. Phase 1 covers the
 ingestion API; later phases append their own sections.
@@ -49,7 +49,7 @@ Copy the `dp_...` line from the output.
 Leave this running in the foreground; open a second terminal for the curls.
 
 ```bash
-pnpm --filter @mnl-dev-telemetry/dashboard dev
+pnpm --filter @telemnl/dashboard dev
 ```
 
 Wait for `✓ Ready`.
@@ -65,13 +65,13 @@ export TOKEN=dp_PASTE_YOUR_TOKEN_HERE
 **A — valid event inserts** (expect `200 {"inserted":1,...}`):
 
 ```bash
-curl -s -X POST http://localhost:3000/api/ingest/events -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d "{\"events\":[{\"event_uuid\":\"$(uuidgen|tr A-Z a-z)\",\"source\":\"git_hook\",\"type\":\"commit\",\"ts\":\"2026-07-23T09:00:00.000Z\",\"repo\":\"mnl-dev-telemetry\",\"branch\":\"feature/ABC-123\"}]}"
+curl -s -X POST http://localhost:3000/api/ingest/events -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d "{\"events\":[{\"event_uuid\":\"$(uuidgen|tr A-Z a-z)\",\"source\":\"git_hook\",\"type\":\"commit\",\"ts\":\"2026-07-23T09:00:00.000Z\",\"repo\":\"telemnl\",\"branch\":\"feature/ABC-123\"}]}"
 ```
 
 **B — duplicate is skipped** (sends a fixed UUID twice; second returns `"skipped":1`):
 
 ```bash
-U=11111111-1111-4111-8111-111111111111; for i in 1 2; do curl -s -X POST http://localhost:3000/api/ingest/events -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d "{\"events\":[{\"event_uuid\":\"$U\",\"source\":\"git_hook\",\"type\":\"commit\",\"ts\":\"2026-07-23T09:00:00.000Z\",\"repo\":\"mnl-dev-telemetry\",\"branch\":\"main\"}]}"; echo; done
+U=11111111-1111-4111-8111-111111111111; for i in 1 2; do curl -s -X POST http://localhost:3000/api/ingest/events -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d "{\"events\":[{\"event_uuid\":\"$U\",\"source\":\"git_hook\",\"type\":\"commit\",\"ts\":\"2026-07-23T09:00:00.000Z\",\"repo\":\"telemnl\",\"branch\":\"main\"}]}"; echo; done
 ```
 
 **C — invalid payload** (expect `400` with zod `issues`):
@@ -140,26 +140,26 @@ or global git config. In the dev host, set `mnlDevTelemetry.dashboardUrl` to
 
 To test the packaged artefact instead:
 `pnpm --filter mnl-dev-telemetry-vscode package` then install the `.vsix` — but that one
-*does* use your real `~/.devpulse`, so run `MnlDevTelemetry: Uninstall from this
+*does* use your real `~/.devpulse`, so run `TeleMNL: Uninstall from this
 machine` when you're done (or skip it if you're already set up for real).
 
 ### Checklist
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Open the dev host on a repo with a branch like `TEX-123-thing` | Status bar shows `$(pulse) MnlDevTelemetry: Set up`; a notification offers **Enable MnlDevTelemetry** |
-| 2 | Click **Enable MnlDevTelemetry** | Progress notification "setting up this machine", then a message with an 8-char code and **Open activation page** |
+| 1 | Open the dev host on a repo with a branch like `TEX-123-thing` | Status bar shows `$(pulse) TeleMNL: Set up`; a notification offers **Enable TeleMNL** |
+| 2 | Click **Enable TeleMNL** | Progress notification "setting up this machine", then a message with an 8-char code and **Open activation page** |
 | 3 | Click **Open activation page** | Browser opens `/activate`; the code is already in your clipboard — paste and approve as yourself |
-| 4 | Watch the editor | Progress clears; "MnlDevTelemetry is active…" with **Open dashboard**; status bar becomes `$(pulse) TEX-123` |
+| 4 | Watch the editor | Progress clears; "TeleMNL is active…" with **Open dashboard**; status bar becomes `$(pulse) TEX-123` |
 | 5 | Hover the status bar item | Dashboard link, token label (your hostname), "Last event sent: none yet" |
 | 6 | Click the status bar item | Browser opens `/tasks/TEX-123` |
 | 7 | Commit something in that repo, then hover again (or wait ≤60 s) | "Last event sent: just now from `post-commit`" |
-| 8 | `git checkout main` | Status bar becomes `$(pulse) MnlDevTelemetry: no ticket` on a yellow background; tooltip explains the `TEX-123-short-description` convention. No reload needed |
+| 8 | `git checkout main` | Status bar becomes `$(pulse) TeleMNL: no ticket` on a yellow background; tooltip explains the `TEX-123-short-description` convention. No reload needed |
 | 9 | `git checkout -` | Back to `$(pulse) TEX-123` |
-| 10 | Palette → `MnlDevTelemetry: Show status` | Output channel opens with `state: active`, hooks list, `← MnlDevTelemetry`, and **no token value** |
-| 11 | Cancel the progress notification mid-setup (repeat from step 2 on a fresh machine/scratch home) | "MnlDevTelemetry setup cancelled…"; no further polling |
-| 12 | Palette → `MnlDevTelemetry: Uninstall from this machine` → **Uninstall** | Modal confirms first; then "MnlDevTelemetry removed"; status bar back to `Set up`; `git config --global core.hooksPath` restored to whatever it was |
-| 13 | Reload the window with MnlDevTelemetry active | Status bar populates immediately, no visible startup delay |
+| 10 | Palette → `TeleMNL: Show status` | Output channel opens with `state: active`, hooks list, `← TeleMNL`, and **no token value** |
+| 11 | Cancel the progress notification mid-setup (repeat from step 2 on a fresh machine/scratch home) | "TeleMNL setup cancelled…"; no further polling |
+| 12 | Palette → `TeleMNL: Uninstall from this machine` → **Uninstall** | Modal confirms first; then "TeleMNL removed"; status bar back to `Set up`; `git config --global core.hooksPath` restored to whatever it was |
+| 13 | Reload the window with TeleMNL active | Status bar populates immediately, no visible startup delay |
 
 Refresh the dashboard timeline after step 7 — pages re-stitch on load, so the
 commit shows up without waiting for cron.
@@ -188,13 +188,13 @@ What's worth checking by hand in the editor:
 
 | # | Do | Expect |
 |---|---|---|
-| H1 | With MnlDevTelemetry active, run `MnlDevTelemetry: Show status` | `heartbeat: on — every 5 min while editing, stops after 5 min idle` |
+| H1 | With TeleMNL active, run `TeleMNL: Show status` | `heartbeat: on — every 5 min while editing, stops after 5 min idle` |
 | H2 | Hover the status bar item | Tooltip discloses "Heartbeat: every 5 min while you're editing — repo + branch only" |
 | H3 | Edit a file in a git repo, wait ~5 min, then check the DB (query below) | One `heartbeat` row, `source=extension`, repo + branch only, `metadata={}` |
 | H4 | Keep editing for 20 minutes | ~4–5 rows, one per interval — not one per keystroke |
 | H5 | Stop touching the editor for 20 minutes (leave it open) | **No new rows.** This is the check that matters most |
 | H6 | Type again | Pings resume within a minute |
-| H7 | Run `MnlDevTelemetry: Uninstall from this machine` | Status shows `heartbeat: off`; no further rows |
+| H7 | Run `TeleMNL: Uninstall from this machine` | Status shows `heartbeat: off`; no further rows |
 
 ```bash
 docker exec devpulse-postgres psql -U devpulse -d devpulse \
@@ -274,11 +274,11 @@ Prereq: `pnpm db:migrate` with the **direct** Neon URL (applies `0007`).
 | F1 | `node packages/setup-cli/dist/cli.js status` after any Claude session | A `last claude hook:` line showing `stdin NB keys=[…]`. If `source` is missing from the keys, the Mac app doesn't send it (harmless) |
 | F2 | In a Claude session ask: "log context: finished the export retry work", then wait for the nightly rollup (or open `/drafts`, which re-runs it) | That ticket's draft description ends with `Notes: finished the export retry work` |
 | F3 | Ask Claude: "draft a ticket in project ABC titled 'Follow up retry'" | `/drafts` shows a "New ticket from your agent" row |
-| F4 | Click **Approve & create** (Jira linked) | Row shows `✓ ABC-123`; the ticket exists in Jira, created as you, labelled `mnl-dev-telemetry` |
+| F4 | Click **Approve & create** (Jira linked) | Row shows `✓ ABC-123`; the ticket exists in Jira, created as you, labelled `telemnl` |
 | F5 | Click **Approve & create** with Jira unlinked | Row shows `create failed` with the reason; **Retry** works after linking |
 | F6 | **Dismiss** a ticket, then **Restore** | Returns to drafts; nothing was ever sent to Jira |
 | F7 | Hover the extension's status bar item | Tooltip lists Claude Code hooks, MCP server, last Claude hook |
-| F8 | After re-running `install` and starting a **new** chat on `main` (no ticket in the branch), open with a message that names a ticket, e.g. "MNLDT-13 tweak the timesheet copy" | A `task_start` / `mcp` row with `issue_key = MNLDT-13`, and the timeline/Drafts show a session on **MNLDT-13** covering the chat from the `task_start` onward (the stitcher applies the declared key to the keyless heartbeats/`session_end` that follow; the raw rows themselves stay keyless because hooks only see the branch). If there is no `mcp` row: ask the chat "what MnlDevTelemetry tools and instructions do you have?" — it should list `task_start` etc. and quote the tracking notice. If it can't, injection or `alwaysLoad` isn't reaching the model in the Mac app, and `status` (`last claude hook`) plus `claude mcp get mnl-dev-telemetry` (look for `alwaysLoad`) tell us which |
+| F8 | After re-running `install` and starting a **new** chat on `main` (no ticket in the branch), open with a message that names a ticket, e.g. "MNLDT-13 tweak the timesheet copy" | A `task_start` / `mcp` row with `issue_key = MNLDT-13`, and the timeline/Drafts show a session on **MNLDT-13** covering the chat from the `task_start` onward (the stitcher applies the declared key to the keyless heartbeats/`session_end` that follow; the raw rows themselves stay keyless because hooks only see the branch). If there is no `mcp` row: ask the chat "what TeleMNL tools and instructions do you have?" — it should list `task_start` etc. and quote the tracking notice. If it can't, injection or `alwaysLoad` isn't reaching the model in the Mac app, and `status` (`last claude hook`) plus `claude mcp get telemnl` (look for `alwaysLoad`) tell us which |
 
 ---
 

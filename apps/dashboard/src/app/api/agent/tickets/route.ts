@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createTicketRequestSchema,
   type CreateTicketResponse,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 import { authenticateAgentRequest, createTicketDraft } from "@/lib/agent-api";
 import { RateLimiter } from "@/lib/ingest";
 

@@ -1,6 +1,6 @@
-import { IngestClient, type IngestEvent } from "@mnl-dev-telemetry/shared";
+import { IngestClient, type IngestEvent } from "@telemnl/shared";
 import { readCredentials, type Credentials } from "./credentials";
-import { mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
+import { teleMnlPaths, type TeleMNLPaths } from "./paths";
 import {
   claimBatch,
   mergeEvents,
@@ -23,7 +23,7 @@ import {
 export interface EmitOptions {
   /** Network budget in ms. Git hooks use 2000; SessionEnd needs less (§ hooks docs: 1.5s default budget). */
   timeoutMs?: number;
-  paths?: MnlDevTelemetryPaths;
+  paths?: TeleMNLPaths;
   /** Test seam: override the send function. */
   send?: (events: IngestEvent[]) => Promise<void>;
   credentials?: Credentials | null;
@@ -38,7 +38,7 @@ export async function emitEvents(
   fresh: IngestEvent[],
   opts: EmitOptions = {},
 ): Promise<EmitResult> {
-  const paths = opts.paths ?? mnlDevTelemetryPaths();
+  const paths = opts.paths ?? teleMnlPaths();
   const creds =
     opts.credentials === undefined
       ? readCredentials(paths.credentials)
@@ -111,9 +111,9 @@ export async function emitEvents(
  */
 export async function enqueueEvents(
   fresh: IngestEvent[],
-  opts: { paths?: MnlDevTelemetryPaths; credentials?: Credentials | null } = {},
+  opts: { paths?: TeleMNLPaths; credentials?: Credentials | null } = {},
 ): Promise<{ loggedIn: boolean }> {
-  const paths = opts.paths ?? mnlDevTelemetryPaths();
+  const paths = opts.paths ?? teleMnlPaths();
   const creds =
     opts.credentials === undefined
       ? readCredentials(paths.credentials)

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readCredentials } from "./credentials";
 import { collectContext } from "./git";
 import { buildEvent, type HookName } from "./event";
-import { mnlDevTelemetryPaths } from "./paths";
+import { teleMnlPaths } from "./paths";
 import { emitEvents, FLUSH_TIMEOUT_MS, flushPending } from "./emit";
 import { runClaudeCodeHook } from "./cc-hook";
 
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   if (!hook || !VALID_HOOKS.includes(hook)) return;
   const gitArgs = process.argv.slice(3);
 
-  const paths = mnlDevTelemetryPaths();
+  const paths = teleMnlPaths();
   const creds = readCredentials(paths.credentials);
   if (!creds) return; // not logged in — silently do nothing
 

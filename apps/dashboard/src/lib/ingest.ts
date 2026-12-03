@@ -1,4 +1,4 @@
-import { extractIssueKey, type IngestEvent } from "@mnl-dev-telemetry/shared";
+import { extractIssueKey, type IngestEvent } from "@telemnl/shared";
 import type { NewEventRow } from "@/db/schema";
 
 /**

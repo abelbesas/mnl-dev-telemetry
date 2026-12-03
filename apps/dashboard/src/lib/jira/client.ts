@@ -6,7 +6,7 @@ import {
   type JiraCreatedIssue,
   type JiraIssue,
   type JiraMyself,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 
 /**
  * Thin Jira Cloud REST v3 client (spec §4.6). Only the four operations the sync

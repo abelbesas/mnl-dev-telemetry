@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AtlassianTokenResponse } from "@mnl-dev-telemetry/shared";
+import type { AtlassianTokenResponse } from "@telemnl/shared";
 import { getDb } from "@/db";
 import { jiraConnections, type JiraConnectionRow } from "@/db/schema";
 import { decryptJson, encryptJson } from "@/lib/crypto";

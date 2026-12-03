@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata = {
-  title: "MnlDevTelemetry",
+  title: "TeleMNL",
   description: "Client-agnostic developer telemetry",
 };
 

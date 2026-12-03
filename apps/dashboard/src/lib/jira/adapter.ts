@@ -1,4 +1,4 @@
-import type { TempoWorklog } from "@mnl-dev-telemetry/shared";
+import type { TempoWorklog } from "@telemnl/shared";
 import { JiraApiError, type JiraClient } from "./client";
 import type { TempoClient } from "./tempo";
 import { buildWorklogDescription, hasSyncTag } from "@/lib/sync-tag";
@@ -165,7 +165,7 @@ export class JiraTempoAdapter implements SyncAdapter {
         summary: `${externalKey} (mirror)`,
         // The external key lives in the description AND in mirror_links, so the
         // pairing survives a DB reset (that's what the JQL search reads).
-        description: `Mirror of external ticket ${externalKey}. Time logged here by MnlDevTelemetry because ${externalKey} isn't reachable from the connected Jira.`,
+        description: `Mirror of external ticket ${externalKey}. Time logged here by TeleMNL because ${externalKey} isn't reachable from the connected Jira.`,
         labels: [MIRROR_LABEL],
       });
       created = { key: issue.key, id: Number(issue.id) };

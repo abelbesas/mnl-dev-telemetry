@@ -35,9 +35,9 @@ import {
   type McpRegisterResult,
 } from "./mcp-register";
 import { planHooksPathInstall, planHooksPathUninstall } from "./hooks-path";
-import { mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
+import { teleMnlPaths, type TeleMNLPaths } from "./paths";
 import { readSpool } from "./spool";
-import type { DeviceStartResponse } from "@mnl-dev-telemetry/shared";
+import type { DeviceStartResponse } from "@telemnl/shared";
 
 const DEFAULT_BASE_URL = "http://localhost:3000";
 
@@ -66,12 +66,12 @@ function logMcpResult(log: (m: string) => void, who: string, r: McpRegisterResul
   }
 }
 
-function writePreviousHooksPath(paths: MnlDevTelemetryPaths, value: string | null): void {
+function writePreviousHooksPath(paths: TeleMNLPaths, value: string | null): void {
   fs.mkdirSync(paths.home, { recursive: true });
   fs.writeFileSync(paths.previousHooksPath, value ?? "");
 }
 
-function readPreviousHooksPath(paths: MnlDevTelemetryPaths): string | null {
+function readPreviousHooksPath(paths: TeleMNLPaths): string | null {
   try {
     const v = fs.readFileSync(paths.previousHooksPath, "utf8").trim();
     return v === "" ? null : v;
@@ -105,7 +105,7 @@ export interface InstallOptions {
 
 export async function runInstall(opts: InstallOptions): Promise<void> {
   const log = opts.log ?? ((msg: string) => console.log(msg));
-  const paths = mnlDevTelemetryPaths();
+  const paths = teleMnlPaths();
   fs.mkdirSync(paths.home, { recursive: true });
 
   // 1. Credentials — reuse existing unless a login was explicitly requested.
@@ -142,7 +142,7 @@ export async function runInstall(opts: InstallOptions): Promise<void> {
   const current = getGlobalHooksPath();
   const plan = planHooksPathInstall(current, paths.hooksDir);
   if (plan.alreadyInstalled) {
-    log("✓ core.hooksPath already points at MnlDevTelemetry (idempotent)");
+    log("✓ core.hooksPath already points at TeleMNL (idempotent)");
   } else {
     if (plan.previousToStore !== undefined) {
       writePreviousHooksPath(paths, plan.previousToStore);
@@ -182,7 +182,7 @@ export async function runInstall(opts: InstallOptions): Promise<void> {
   }
 
   log("");
-  log("MnlDevTelemetry is set up. Commits, branch switches and pushes will now");
+  log("TeleMNL is set up. Commits, branch switches and pushes will now");
   log(`report metadata to ${creds?.baseUrl ?? baseUrl}`);
   if (!opts.skipClaudeCode) {
     log("Restart any open Claude Code sessions to pick up the hooks and MCP server.");
@@ -221,7 +221,7 @@ export interface ClaudeHookBreadcrumb {
  * Note for embedders: this does a handful of sync fs reads plus one
  * `git config --global` subprocess, so call it off any latency-critical path.
  */
-export interface MnlDevTelemetryStatus {
+export interface TeleMNLStatus {
   home: string;
   credentials: Credentials | null;
   /** Current global `core.hooksPath`, or null if unset. */
@@ -244,8 +244,8 @@ export interface MnlDevTelemetryStatus {
   mcpRegisteredClaude: boolean | null;
 }
 
-export function getStatus(): MnlDevTelemetryStatus {
-  const paths = mnlDevTelemetryPaths();
+export function getStatus(): TeleMNLStatus {
+  const paths = teleMnlPaths();
   const hooksPath = getGlobalHooksPath();
   return {
     home: paths.home,
@@ -272,7 +272,7 @@ export function getStatus(): MnlDevTelemetryStatus {
 export function runStatus(): void {
   const s = getStatus();
 
-  console.log("MnlDevTelemetry status");
+  console.log("TeleMNL status");
   console.log("  home:            ", s.home);
   if (s.credentials) {
     console.log("  logged in:        yes");
@@ -280,12 +280,12 @@ export function runStatus(): void {
     console.log("  token label:     ", s.credentials.label ?? "(none)");
     console.log("  token issued:    ", s.credentials.issuedAt ?? "(unknown)");
   } else {
-    console.log("  logged in:        no (run `mnl-dev-telemetry-setup login`)");
+    console.log("  logged in:        no (run `telemnl-setup login`)");
   }
   console.log(
     "  core.hooksPath:  ",
     s.hooksPath ?? "(unset)",
-    s.hooksPathIsOurs ? "← MnlDevTelemetry" : "",
+    s.hooksPathIsOurs ? "← TeleMNL" : "",
   );
   if (s.chainedHooksPath) console.log("  chained path:    ", s.chainedHooksPath);
   console.log(
@@ -334,7 +334,7 @@ export interface UninstallOptions {
 
 export async function runUninstall(opts: UninstallOptions = {}): Promise<void> {
   const log = opts.log ?? ((msg: string) => console.log(msg));
-  const paths = mnlDevTelemetryPaths();
+  const paths = teleMnlPaths();
 
   // 1. Reverse core.hooksPath — but only if it still points at us (don't
   //    clobber a value the dev changed by hand after install).
@@ -349,13 +349,13 @@ export async function runUninstall(opts: UninstallOptions = {}): Promise<void> {
       log("✓ Unset core.hooksPath");
     }
   } else if (current) {
-    log(`! core.hooksPath is ${current} (not MnlDevTelemetry). Leaving it untouched.`);
+    log(`! core.hooksPath is ${current} (not TeleMNL). Leaving it untouched.`);
   }
 
   // 2. Claude Code hooks + MCP registration — only the entries we own.
   try {
     if (uninstallClaudeHooks(claudeSettingsPath())) {
-      log("✓ Removed MnlDevTelemetry hooks from Claude Code settings");
+      log("✓ Removed TeleMNL hooks from Claude Code settings");
     }
   } catch (e) {
     log(`! Left Claude Code settings untouched: ${(e as Error).message}`);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   HEARTBEAT_INTERVAL_MINUTES,
   STITCH_GAP_MINUTES,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 import { stitchUserEvents, type StitchEvent, type WorkingHours } from "@/lib/stitch";
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Public surface of `@mnl-dev-telemetry/setup` for in-process embedders.
+ * Public surface of `@telemnl/setup` for in-process embedders.
  *
  * The CLI (`dist/cli.js`) remains the primary consumer, but Phase 6's VS Code
  * extension imports these directly and bundles them — deliberately reusing the
@@ -17,7 +17,7 @@ export {
   getStatus,
   type InstallOptions,
   type UninstallOptions,
-  type MnlDevTelemetryStatus,
+  type TeleMNLStatus,
   type LastSend,
   type ClaudeHookBreadcrumb,
 } from "./install";
@@ -31,7 +31,7 @@ export {
   type Credentials,
 } from "./credentials";
 
-export { mnlDevTelemetryHome, mnlDevTelemetryPaths, type MnlDevTelemetryPaths } from "./paths";
+export { teleMnlHome, teleMnlPaths, type TeleMNLPaths } from "./paths";
 
 export { getGlobalHooksPath } from "./git-config";
 

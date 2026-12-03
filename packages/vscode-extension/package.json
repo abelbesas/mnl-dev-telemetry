@@ -1,7 +1,7 @@
 {
   "name": "mnl-dev-telemetry-vscode",
-  "displayName": "MnlDevTelemetry",
-  "description": "One-click MnlDevTelemetry setup and current-task visibility, right in the editor.",
+  "displayName": "TeleMNL",
+  "description": "Tracks which Jira ticket you're working on so your timesheet can draft itself. One-click setup, current ticket in the status bar.",
   "version": "0.2.0",
   "//": "private:true keeps this out of npm; `vsce package` is unaffected by it. Set a real marketplace publisher id before `vsce publish` (docs/phase-6-notes.md).",
   "private": true,
@@ -18,44 +18,44 @@
     "node": ">=20"
   },
   "categories": ["Other"],
-  "keywords": ["mnl-dev-telemetry", "telemetry", "time tracking", "jira", "tempo"],
+  "keywords": ["telemnl", "telemetry", "time tracking", "timesheet", "jira", "tempo", "claude code", "mcp"],
   "main": "./dist/extension.js",
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
       {
         "command": "mnlDevTelemetry.enable",
-        "title": "Enable MnlDevTelemetry on this machine",
-        "category": "MnlDevTelemetry"
+        "title": "Enable on this machine",
+        "category": "TeleMNL"
       },
       {
         "command": "mnlDevTelemetry.status",
         "title": "Show status",
-        "category": "MnlDevTelemetry"
+        "category": "TeleMNL"
       },
       {
         "command": "mnlDevTelemetry.openDashboard",
         "title": "Open dashboard",
-        "category": "MnlDevTelemetry"
+        "category": "TeleMNL"
       },
       {
         "command": "mnlDevTelemetry.openCurrentTask",
         "title": "Open current task",
-        "category": "MnlDevTelemetry"
+        "category": "TeleMNL"
       },
       {
         "command": "mnlDevTelemetry.uninstall",
         "title": "Uninstall from this machine",
-        "category": "MnlDevTelemetry"
+        "category": "TeleMNL"
       }
     ],
     "configuration": {
-      "title": "MnlDevTelemetry",
+      "title": "TeleMNL",
       "properties": {
         "mnlDevTelemetry.dashboardUrl": {
           "type": "string",
           "default": "https://mnl-dev-telemetry-dashboard.vercel.app",
-          "markdownDescription": "Base URL of your MnlDevTelemetry dashboard. Used for the device-auth activation page, dashboard/task links, and stored in `~/.devpulse/credentials` when you enable MnlDevTelemetry.",
+          "markdownDescription": "Base URL of your TeleMNL dashboard. Used for the sign-in page and dashboard links. Saved to `~/.devpulse/credentials` when you enable TeleMNL.",
           "scope": "machine"
         }
       }
@@ -69,11 +69,11 @@
     "package": "node esbuild.mjs --production && vsce package --no-dependencies"
   },
   "dependencies": {
-    "@mnl-dev-telemetry/setup": "workspace:*",
-    "@mnl-dev-telemetry/shared": "workspace:*"
+    "@telemnl/setup": "workspace:*",
+    "@telemnl/shared": "workspace:*"
   },
   "devDependencies": {
-    "@mnl-dev-telemetry/mcp": "workspace:*",
+    "@telemnl/mcp": "workspace:*",
     "@types/node": "^22.10.5",
     "@types/vscode": "1.85.0",
     "@vscode/vsce": "^3.2.1",

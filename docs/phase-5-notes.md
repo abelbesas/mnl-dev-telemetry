@@ -59,7 +59,7 @@ apps/dashboard/
 Do this once per environment (local + each deployed URL).
 
 1. **developer.atlassian.com** → *Console* → **Create** → *OAuth 2.0 integration*.
-   Name it (e.g. "MnlDevTelemetry") and accept the terms.
+   Name it (e.g. "TeleMNL") and accept the terms.
 2. **Permissions** → add **Jira API** → *Configure* → **Add** these scopes:
 
    | Scope | Why it's needed |
@@ -267,7 +267,7 @@ or pinning down:
   (`user_id NULL`) stay unconstrained while per-user rows are one-per-user —
   no partial index needed.
 - **The demo seed currently fails on this DB.** Left-over users from before the
-  DevPulse→MnlDevTelemetry rename (`*@devpulse.local`) hold events whose
+  DevPulse→TeleMNL rename (`*@devpulse.local`) hold events whose
   deterministic UUIDs collide with the re-seeded ones. Not a Phase-5 change;
   reset the DB (`pnpm db:down && pnpm db:up && pnpm db:migrate`) before
   re-seeding, or verify against the existing `*@devpulse.local` users as I did.
@@ -286,7 +286,7 @@ pnpm test                # 305 tests (31 shared, 162 dashboard, 28 setup-cli, 84
 # apps/dashboard/.env needs, on top of Phase 4's AUTH_SECRET + DEV_LOGIN_ENABLED:
 #   ENCRYPTION_KEY=$(openssl rand -base64 32)     # required for any Jira link
 #   JIRA_OAUTH_CLIENT_ID=... JIRA_OAUTH_CLIENT_SECRET=...
-pnpm --filter @mnl-dev-telemetry/dashboard dev
+pnpm --filter @telemnl/dashboard dev
 ```
 
 The DB-backed tests (`drafts-db`, `connection-db`) **skip themselves** when

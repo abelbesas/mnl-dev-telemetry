@@ -3,7 +3,7 @@ import {
   atlassianTokenResponseSchema,
   type AccessibleResource,
   type AtlassianTokenResponse,
-} from "@mnl-dev-telemetry/shared";
+} from "@telemnl/shared";
 
 /**
  * Atlassian OAuth 2.0 (3LO) for per-user Jira links (Phase-5 brief §2/§4).

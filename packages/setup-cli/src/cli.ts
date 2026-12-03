@@ -1,10 +1,10 @@
 import { writeCredentials } from "./credentials";
 import { deviceLogin } from "./device-auth";
 import { runInstall, runStatus, runUninstall } from "./install";
-import { mnlDevTelemetryPaths } from "./paths";
+import { teleMnlPaths } from "./paths";
 
 /**
- * `@mnl-dev-telemetry/setup` CLI (spec §4.3). Commands:
+ * `@telemnl/setup` CLI (spec §4.3). Commands:
  *   install [--url U] [--login] [--label L]   set up token + git hooks (default)
  *   login   [--url U] [--label L]             (re)run the device-auth login only
  *   status                                    show what's installed
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
       const baseUrl =
         args.url ?? process.env.MNL_DEV_TELEMETRY_URL ?? "http://localhost:3000";
       const creds = await deviceLogin({ baseUrl, label: args.label });
-      const paths = mnlDevTelemetryPaths();
+      const paths = teleMnlPaths();
       writeCredentials(paths.credentials, creds);
       console.log("✓ Saved credentials to", paths.credentials, "(mode 0600)");
       break;
@@ -67,7 +67,7 @@ async function main(): Promise<void> {
     default:
       console.error(`Unknown command: ${args.command}`);
       console.error(
-        "Usage: mnl-dev-telemetry-setup [install|login|status|uninstall]",
+        "Usage: telemnl-setup [install|login|status|uninstall]",
       );
       process.exitCode = 1;
   }
