@@ -61,10 +61,10 @@ export async function GET(req: Request): Promise<NextResponse> {
       );
     }
     if (resources.length > 1) {
-      // MVP: one site per dev. Picking the first is deterministic and visible
-      // in Settings, so a wrong pick is obvious and fixable by re-linking.
+      // The first is the primary (Tempo, mirrors); all are stored so tickets on
+      // a client's own site can still be looked up.
       console.warn(
-        `jira callback: ${resources.length} sites granted, using the first`,
+        `jira callback: ${resources.length} sites granted, primary is the first`,
       );
     }
 
@@ -82,6 +82,11 @@ export async function GET(req: Request): Promise<NextResponse> {
       siteUrl: site.url ?? "",
       label: site.name ?? site.url ?? "Jira",
       accountId: me.accountId,
+      sites: resources.map((r) => ({
+        id: r.id,
+        url: r.url ?? null,
+        name: r.name ?? null,
+      })),
     });
 
     // Audit the link (spec §5) — identity and site only, never the token.

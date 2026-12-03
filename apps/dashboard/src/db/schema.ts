@@ -240,6 +240,12 @@ export const jiraConnections = pgTable(
     /** The user's Jira accountId — Tempo's `authorAccountId`. */
     accountId: text("account_id"),
     siteUrl: text("site_url"),
+    /**
+     * Every Jira site the grant reaches, `[{ id, url, name }]`. `cloudId`/`siteUrl`
+     * stay the primary (Tempo + mirror tickets); lookups of tickets that live on
+     * a client's own site (e.g. grayscale.atlassian.net) fall back to these.
+     */
+    sites: jsonb("sites").$type<{ id: string; url: string | null; name: string | null }[]>(),
     /** Access-token expiry; a refresh is attempted transparently before this. */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     status: jiraConnectionStatus("status").notNull().default("active"),

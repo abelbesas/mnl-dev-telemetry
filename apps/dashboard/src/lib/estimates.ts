@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { taskEstimates, type TaskEstimateRow } from "@/db/schema";
-import { JiraClient, oauthTransport, originalEstimateSeconds } from "@/lib/jira/client";
+import { mirrorLinks, taskEstimates, type TaskEstimateRow } from "@/db/schema";
+import {
+  JiraApiError,
+  JiraClient,
+  oauthTransport,
+  originalEstimateSeconds,
+} from "@/lib/jira/client";
 import { getCredentials, NoConnectionError } from "@/lib/jira/connection";
 
 /**
@@ -91,6 +96,26 @@ export async function getEstimateRow(
   return row ?? null;
 }
 
+/** Shown when a key 404s on the connected site and has no mirror ticket. */
+export function notOnSiteMessage(issueKey: string, sites: string[]): string {
+  const where = sites.length ? sites.join(", ") : "your connected Jira site";
+  const hint =
+    sites.length === 1
+      ? " Re-link Jira and grant access to the client's site if it lives there."
+      : "";
+  return `${issueKey} wasn't found on ${where}, so there is no Jira estimate to pull. Set one manually.${hint}`;
+}
+
+async function findMirrorKey(externalKey: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ key: mirrorLinks.internalIssueKey })
+    .from(mirrorLinks)
+    .where(eq(mirrorLinks.externalIssueKey, externalKey))
+    .limit(1)
+    .catch(() => []);
+  return row?.key ?? null;
+}
+
 const JIRA_CHECK_TTL_MS = 5 * 60_000;
 const recentJiraChecks = new Map<string, number>();
 
@@ -142,10 +167,45 @@ export async function syncEstimateFromJira(
   let jiraSeconds: number | null;
   try {
     const creds = await getCredentials(userId);
-    const client = new JiraClient(
-      oauthTransport(creds.accessToken, creds.cloudId, creds.siteUrl),
-    );
-    jiraSeconds = originalEstimateSeconds(await client.getIssue(issueKey));
+    const clientFor = (site: { id: string; url: string | null }) =>
+      new JiraClient(oauthTransport(creds.accessToken, site.id, site.url));
+
+    // Primary site first, then every other granted site: the ticket may live on
+    // a client's own Jira (e.g. grayscale.atlassian.net). Only a 404 moves on.
+    let found: Awaited<ReturnType<JiraClient["getIssue"]>> | null = null;
+    for (const site of creds.sites) {
+      const client = clientFor(site);
+      try {
+        found = await client.getIssue(issueKey);
+        break;
+      } catch (err) {
+        if (!(err instanceof JiraApiError && err.notFound)) throw err;
+      }
+    }
+
+    if (found) {
+      jiraSeconds = originalEstimateSeconds(found);
+    } else {
+      // On no site. Worklog sync logs such keys against a mirror ticket, so try
+      // that before giving up. Read-only: never creates a mirror from a view.
+      const mirrorKey = await findMirrorKey(issueKey);
+      if (!mirrorKey) {
+        // Deliberately NOT throttled: a throttled repeat view would replace this
+        // explanation with "Checked against Jira moments ago."
+        return {
+          status: "no-estimate",
+          message: notOnSiteMessage(
+            issueKey,
+            creds.sites.map((s) => s.url ?? s.id),
+          ),
+          estimateSeconds: current?.estimateSeconds ?? null,
+          source: current?.source ?? null,
+        };
+      }
+      jiraSeconds = originalEstimateSeconds(
+        await clientFor(creds.sites[0]!).getIssue(mirrorKey),
+      );
+    }
     recentJiraChecks.set(throttleKey, Date.now());
   } catch (err) {
     if (err instanceof NoConnectionError) {

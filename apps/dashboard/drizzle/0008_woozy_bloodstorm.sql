@@ -1,0 +1,1 @@
+ALTER TABLE "jira_connections" ADD COLUMN "sites" jsonb;

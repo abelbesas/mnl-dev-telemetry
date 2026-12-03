@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  notOnSiteMessage,
   canComputeRatio,
   compressionRatio,
   resolveEstimate,
@@ -79,5 +80,20 @@ describe("compression ratio guards", () => {
     expect(compressionRatio(36_000, 0)).toBeNull();
     expect(canComputeRatio(null)).toBe(false);
     expect(canComputeRatio(0)).toBe(false);
+  });
+});
+
+describe("notOnSiteMessage", () => {
+  it("lists every site that was searched", () => {
+    const msg = notOnSiteMessage("GC-3347", [
+      "https://codeandtheory.atlassian.net",
+      "https://grayscale.atlassian.net",
+    ]);
+    expect(msg).toContain("GC-3347 wasn't found on https://codeandtheory.atlassian.net, https://grayscale.atlassian.net");
+    expect(msg).toContain("Set one manually");
+    expect(msg).not.toContain("Re-link");
+  });
+  it("hints at re-linking when only one site is known", () => {
+    expect(notOnSiteMessage("GC-1", ["https://a.atlassian.net"])).toContain("Re-link Jira");
   });
 });

@@ -111,6 +111,8 @@ export async function saveConnection(params: {
   siteUrl: string;
   label: string;
   accountId: string;
+  /** All sites the grant reaches (primary included). */
+  sites?: { id: string; url: string | null; name: string | null }[];
   now?: Date;
 }): Promise<void> {
   const db = getDb();
@@ -132,6 +134,7 @@ export async function saveConnection(params: {
       auth,
       cloudId: params.cloudId,
       accountId: params.accountId,
+      sites: params.sites ?? null,
       expiresAt: expiryFrom(params.token, now),
       status: "active",
       statusReason: null,
@@ -146,6 +149,7 @@ export async function saveConnection(params: {
         auth,
         cloudId: params.cloudId,
         accountId: params.accountId,
+        sites: params.sites ?? null,
         expiresAt: expiryFrom(params.token, now),
         status: "active",
         statusReason: null,
@@ -213,6 +217,8 @@ export interface ResolvedCredentials {
   cloudId: string;
   accountId: string;
   siteUrl: string | null;
+  /** Every reachable site, primary first. Always has at least the primary. */
+  sites: { id: string; url: string | null; name: string | null }[];
   tempoApiToken: string | null;
 }
 
@@ -254,6 +260,10 @@ export async function getCredentials(
     cloudId: row.cloudId,
     accountId: row.accountId,
     siteUrl: row.siteUrl,
+    sites: [
+      { id: row.cloudId, url: row.siteUrl, name: row.label },
+      ...(row.sites ?? []).filter((s) => s.id !== row.cloudId),
+    ],
     tempoApiToken: tempo?.apiToken ?? null,
   };
 
